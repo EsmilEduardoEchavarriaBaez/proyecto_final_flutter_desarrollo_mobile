@@ -23,7 +23,6 @@ import 'tables/type_table.dart';
 
 part 'app_database.g.dart';
 
-
 @DriftDatabase(
   tables: [
     PokemonTable,
@@ -47,13 +46,8 @@ part 'app_database.g.dart';
     SyncMetadataTable,
   ],
 )
-
-
-
 class AppDatabase extends _$AppDatabase {
-
   AppDatabase(super.executor);
-
 
   factory AppDatabase.open() => AppDatabase(driftDatabase(name: 'pokedex'));
 
@@ -61,52 +55,37 @@ class AppDatabase extends _$AppDatabase {
   @override
   int get schemaVersion => 2;
 
-
   @override
   MigrationStrategy get migration => MigrationStrategy(
-
     onCreate: (m) => m.createAll(),
-    onUpgrade:  (m ,from , to) async
-    {
-      if(from < 2)
-        {
-          /// Se recontruye la pokeapi desde cero y la sincronizacion tambien.
-          await m.deleteTable('pokemon_table');
-          await m.deleteTable('sync_metadata_table');
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        /// Se recontruye la pokeapi desde cero y la sincronizacion tambien.
+        await m.deleteTable('pokemon_table');
+        await m.deleteTable('sync_metadata_table');
 
-          await m.createTable(pokemonTable);
-          await m.createTable(typeTable);
-          await m.createTable(pokemonTypeTable);
-          await m.createTable(statTable);
-          await m.createTable(abilityTable);
-          await m.createTable(pokemonAbilityTable);
-          await m.createTable(moveTable);
-          await m.createTable(pokemonMoveTable);
-          await m.createTable(evolutionTable);
-          await m.createTable(formTable);
-          await m.createTable(formTypeTable);
-          await m.createTable(eggGroupTable);
-          await m.createTable(pokemonEggGroupTable);
-          await m.createTable(typeMatchupTable);
-          await m.createTable(triviaResultTable);
-          await m.createTable(triviaAnswerTable);
-          await m.createTable(achievementTable);
-          await m.createTable(syncMetadataTable);
-
-        }
-
-
-
+        await m.createTable(pokemonTable);
+        await m.createTable(typeTable);
+        await m.createTable(pokemonTypeTable);
+        await m.createTable(statTable);
+        await m.createTable(abilityTable);
+        await m.createTable(pokemonAbilityTable);
+        await m.createTable(moveTable);
+        await m.createTable(pokemonMoveTable);
+        await m.createTable(evolutionTable);
+        await m.createTable(formTable);
+        await m.createTable(formTypeTable);
+        await m.createTable(eggGroupTable);
+        await m.createTable(pokemonEggGroupTable);
+        await m.createTable(typeMatchupTable);
+        await m.createTable(triviaResultTable);
+        await m.createTable(triviaAnswerTable);
+        await m.createTable(achievementTable);
+        await m.createTable(syncMetadataTable);
+      }
     },
-    beforeOpen: (detail) async{
-
-       await customStatement('PRAGMA foreign_keys = ON');
-
-      },
-
-
-
-
+    beforeOpen: (detail) async {
+      await customStatement('PRAGMA foreign_keys = ON');
+    },
   );
-
 }

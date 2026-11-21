@@ -47,8 +47,7 @@ class $PokemonTableTable extends PokemonTable
     aliasedName,
     false,
     type: DriftSqlType.int,
-    requiredDuringInsert: false,
-    defaultValue: const Constant(1),
+    requiredDuringInsert: true,
   );
   static const VerificationMeta _baseTotalMeta = const VerificationMeta(
     'baseTotal',
@@ -86,15 +85,6 @@ class $PokemonTableTable extends PokemonTable
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
-  static const VerificationMeta _typesMeta = const VerificationMeta('types');
-  @override
-  late final GeneratedColumn<String> types = GeneratedColumn<String>(
-    'types',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
   static const VerificationMeta _imageUrlMeta = const VerificationMeta(
     'imageUrl',
   );
@@ -127,7 +117,6 @@ class $PokemonTableTable extends PokemonTable
     baseTotal,
     heightDm,
     weightHg,
-    types,
     imageUrl,
     updatedAt,
   ];
@@ -167,6 +156,8 @@ class $PokemonTableTable extends PokemonTable
         _generationMeta,
         generation.isAcceptableOrUnknown(data['generation']!, _generationMeta),
       );
+    } else if (isInserting) {
+      context.missing(_generationMeta);
     }
     if (data.containsKey('base_total')) {
       context.handle(
@@ -185,14 +176,6 @@ class $PokemonTableTable extends PokemonTable
         _weightHgMeta,
         weightHg.isAcceptableOrUnknown(data['weight_hg']!, _weightHgMeta),
       );
-    }
-    if (data.containsKey('types')) {
-      context.handle(
-        _typesMeta,
-        types.isAcceptableOrUnknown(data['types']!, _typesMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_typesMeta);
     }
     if (data.containsKey('image_url')) {
       context.handle(
@@ -243,10 +226,6 @@ class $PokemonTableTable extends PokemonTable
         DriftSqlType.int,
         data['${effectivePrefix}weight_hg'],
       )!,
-      types: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}types'],
-      )!,
       imageUrl: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}image_url'],
@@ -272,7 +251,6 @@ class PokemonRow extends DataClass implements Insertable<PokemonRow> {
   final int baseTotal;
   final int heightDm;
   final int weightHg;
-  final String types;
   final String? imageUrl;
   final DateTime updatedAt;
   const PokemonRow({
@@ -283,7 +261,6 @@ class PokemonRow extends DataClass implements Insertable<PokemonRow> {
     required this.baseTotal,
     required this.heightDm,
     required this.weightHg,
-    required this.types,
     this.imageUrl,
     required this.updatedAt,
   });
@@ -297,7 +274,6 @@ class PokemonRow extends DataClass implements Insertable<PokemonRow> {
     map['base_total'] = Variable<int>(baseTotal);
     map['height_dm'] = Variable<int>(heightDm);
     map['weight_hg'] = Variable<int>(weightHg);
-    map['types'] = Variable<String>(types);
     if (!nullToAbsent || imageUrl != null) {
       map['image_url'] = Variable<String>(imageUrl);
     }
@@ -314,7 +290,6 @@ class PokemonRow extends DataClass implements Insertable<PokemonRow> {
       baseTotal: Value(baseTotal),
       heightDm: Value(heightDm),
       weightHg: Value(weightHg),
-      types: Value(types),
       imageUrl: imageUrl == null && nullToAbsent
           ? const Value.absent()
           : Value(imageUrl),
@@ -335,7 +310,6 @@ class PokemonRow extends DataClass implements Insertable<PokemonRow> {
       baseTotal: serializer.fromJson<int>(json['baseTotal']),
       heightDm: serializer.fromJson<int>(json['heightDm']),
       weightHg: serializer.fromJson<int>(json['weightHg']),
-      types: serializer.fromJson<String>(json['types']),
       imageUrl: serializer.fromJson<String?>(json['imageUrl']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
@@ -351,7 +325,6 @@ class PokemonRow extends DataClass implements Insertable<PokemonRow> {
       'baseTotal': serializer.toJson<int>(baseTotal),
       'heightDm': serializer.toJson<int>(heightDm),
       'weightHg': serializer.toJson<int>(weightHg),
-      'types': serializer.toJson<String>(types),
       'imageUrl': serializer.toJson<String?>(imageUrl),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
@@ -365,7 +338,6 @@ class PokemonRow extends DataClass implements Insertable<PokemonRow> {
     int? baseTotal,
     int? heightDm,
     int? weightHg,
-    String? types,
     Value<String?> imageUrl = const Value.absent(),
     DateTime? updatedAt,
   }) => PokemonRow(
@@ -376,7 +348,6 @@ class PokemonRow extends DataClass implements Insertable<PokemonRow> {
     baseTotal: baseTotal ?? this.baseTotal,
     heightDm: heightDm ?? this.heightDm,
     weightHg: weightHg ?? this.weightHg,
-    types: types ?? this.types,
     imageUrl: imageUrl.present ? imageUrl.value : this.imageUrl,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -391,7 +362,6 @@ class PokemonRow extends DataClass implements Insertable<PokemonRow> {
       baseTotal: data.baseTotal.present ? data.baseTotal.value : this.baseTotal,
       heightDm: data.heightDm.present ? data.heightDm.value : this.heightDm,
       weightHg: data.weightHg.present ? data.weightHg.value : this.weightHg,
-      types: data.types.present ? data.types.value : this.types,
       imageUrl: data.imageUrl.present ? data.imageUrl.value : this.imageUrl,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
@@ -407,7 +377,6 @@ class PokemonRow extends DataClass implements Insertable<PokemonRow> {
           ..write('baseTotal: $baseTotal, ')
           ..write('heightDm: $heightDm, ')
           ..write('weightHg: $weightHg, ')
-          ..write('types: $types, ')
           ..write('imageUrl: $imageUrl, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -423,7 +392,6 @@ class PokemonRow extends DataClass implements Insertable<PokemonRow> {
     baseTotal,
     heightDm,
     weightHg,
-    types,
     imageUrl,
     updatedAt,
   );
@@ -438,7 +406,6 @@ class PokemonRow extends DataClass implements Insertable<PokemonRow> {
           other.baseTotal == this.baseTotal &&
           other.heightDm == this.heightDm &&
           other.weightHg == this.weightHg &&
-          other.types == this.types &&
           other.imageUrl == this.imageUrl &&
           other.updatedAt == this.updatedAt);
 }
@@ -451,7 +418,6 @@ class PokemonTableCompanion extends UpdateCompanion<PokemonRow> {
   final Value<int> baseTotal;
   final Value<int> heightDm;
   final Value<int> weightHg;
-  final Value<String> types;
   final Value<String?> imageUrl;
   final Value<DateTime> updatedAt;
   const PokemonTableCompanion({
@@ -462,7 +428,6 @@ class PokemonTableCompanion extends UpdateCompanion<PokemonRow> {
     this.baseTotal = const Value.absent(),
     this.heightDm = const Value.absent(),
     this.weightHg = const Value.absent(),
-    this.types = const Value.absent(),
     this.imageUrl = const Value.absent(),
     this.updatedAt = const Value.absent(),
   });
@@ -470,16 +435,15 @@ class PokemonTableCompanion extends UpdateCompanion<PokemonRow> {
     this.id = const Value.absent(),
     required int dexNumber,
     required String name,
-    this.generation = const Value.absent(),
+    required int generation,
     this.baseTotal = const Value.absent(),
     this.heightDm = const Value.absent(),
     this.weightHg = const Value.absent(),
-    required String types,
     this.imageUrl = const Value.absent(),
     this.updatedAt = const Value.absent(),
   }) : dexNumber = Value(dexNumber),
        name = Value(name),
-       types = Value(types);
+       generation = Value(generation);
   static Insertable<PokemonRow> custom({
     Expression<int>? id,
     Expression<int>? dexNumber,
@@ -488,7 +452,6 @@ class PokemonTableCompanion extends UpdateCompanion<PokemonRow> {
     Expression<int>? baseTotal,
     Expression<int>? heightDm,
     Expression<int>? weightHg,
-    Expression<String>? types,
     Expression<String>? imageUrl,
     Expression<DateTime>? updatedAt,
   }) {
@@ -500,7 +463,6 @@ class PokemonTableCompanion extends UpdateCompanion<PokemonRow> {
       if (baseTotal != null) 'base_total': baseTotal,
       if (heightDm != null) 'height_dm': heightDm,
       if (weightHg != null) 'weight_hg': weightHg,
-      if (types != null) 'types': types,
       if (imageUrl != null) 'image_url': imageUrl,
       if (updatedAt != null) 'updated_at': updatedAt,
     });
@@ -514,7 +476,6 @@ class PokemonTableCompanion extends UpdateCompanion<PokemonRow> {
     Value<int>? baseTotal,
     Value<int>? heightDm,
     Value<int>? weightHg,
-    Value<String>? types,
     Value<String?>? imageUrl,
     Value<DateTime>? updatedAt,
   }) {
@@ -526,7 +487,6 @@ class PokemonTableCompanion extends UpdateCompanion<PokemonRow> {
       baseTotal: baseTotal ?? this.baseTotal,
       heightDm: heightDm ?? this.heightDm,
       weightHg: weightHg ?? this.weightHg,
-      types: types ?? this.types,
       imageUrl: imageUrl ?? this.imageUrl,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -556,9 +516,6 @@ class PokemonTableCompanion extends UpdateCompanion<PokemonRow> {
     if (weightHg.present) {
       map['weight_hg'] = Variable<int>(weightHg.value);
     }
-    if (types.present) {
-      map['types'] = Variable<String>(types.value);
-    }
     if (imageUrl.present) {
       map['image_url'] = Variable<String>(imageUrl.value);
     }
@@ -578,7 +535,6 @@ class PokemonTableCompanion extends UpdateCompanion<PokemonRow> {
           ..write('baseTotal: $baseTotal, ')
           ..write('heightDm: $heightDm, ')
           ..write('weightHg: $weightHg, ')
-          ..write('types: $types, ')
           ..write('imageUrl: $imageUrl, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -5737,11 +5693,10 @@ typedef $$PokemonTableTableCreateCompanionBuilder =
       Value<int> id,
       required int dexNumber,
       required String name,
-      Value<int> generation,
+      required int generation,
       Value<int> baseTotal,
       Value<int> heightDm,
       Value<int> weightHg,
-      required String types,
       Value<String?> imageUrl,
       Value<DateTime> updatedAt,
     });
@@ -5754,7 +5709,6 @@ typedef $$PokemonTableTableUpdateCompanionBuilder =
       Value<int> baseTotal,
       Value<int> heightDm,
       Value<int> weightHg,
-      Value<String> types,
       Value<String?> imageUrl,
       Value<DateTime> updatedAt,
     });
@@ -5984,11 +5938,6 @@ class $$PokemonTableTableFilterComposer
 
   ColumnFilters<int> get weightHg => $composableBuilder(
     column: $table.weightHg,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get types => $composableBuilder(
-    column: $table.types,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6272,11 +6221,6 @@ class $$PokemonTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<String> get types => $composableBuilder(
-    column: $table.types,
-    builder: (column) => ColumnOrderings(column),
-  );
-
   ColumnOrderings<String> get imageUrl => $composableBuilder(
     column: $table.imageUrl,
     builder: (column) => ColumnOrderings(column),
@@ -6319,9 +6263,6 @@ class $$PokemonTableTableAnnotationComposer
 
   GeneratedColumn<int> get weightHg =>
       $composableBuilder(column: $table.weightHg, builder: (column) => column);
-
-  GeneratedColumn<String> get types =>
-      $composableBuilder(column: $table.types, builder: (column) => column);
 
   GeneratedColumn<String> get imageUrl =>
       $composableBuilder(column: $table.imageUrl, builder: (column) => column);
@@ -6603,7 +6544,6 @@ class $$PokemonTableTableTableManager
                 Value<int> baseTotal = const Value.absent(),
                 Value<int> heightDm = const Value.absent(),
                 Value<int> weightHg = const Value.absent(),
-                Value<String> types = const Value.absent(),
                 Value<String?> imageUrl = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
               }) => PokemonTableCompanion(
@@ -6614,7 +6554,6 @@ class $$PokemonTableTableTableManager
                 baseTotal: baseTotal,
                 heightDm: heightDm,
                 weightHg: weightHg,
-                types: types,
                 imageUrl: imageUrl,
                 updatedAt: updatedAt,
               ),
@@ -6623,11 +6562,10 @@ class $$PokemonTableTableTableManager
                 Value<int> id = const Value.absent(),
                 required int dexNumber,
                 required String name,
-                Value<int> generation = const Value.absent(),
+                required int generation,
                 Value<int> baseTotal = const Value.absent(),
                 Value<int> heightDm = const Value.absent(),
                 Value<int> weightHg = const Value.absent(),
-                required String types,
                 Value<String?> imageUrl = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
               }) => PokemonTableCompanion.insert(
@@ -6638,7 +6576,6 @@ class $$PokemonTableTableTableManager
                 baseTotal: baseTotal,
                 heightDm: heightDm,
                 weightHg: weightHg,
-                types: types,
                 imageUrl: imageUrl,
                 updatedAt: updatedAt,
               ),

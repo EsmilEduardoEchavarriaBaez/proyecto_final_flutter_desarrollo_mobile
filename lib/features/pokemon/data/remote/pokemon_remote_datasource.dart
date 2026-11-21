@@ -10,9 +10,13 @@ import 'pokemon_queries.dart';
 ///
 /// Es la única clase de la app que hace peticiones de red del catálogo.
 class PokemonRemoteDataSource {
-  PokemonRemoteDataSource(this._client);
+  PokemonRemoteDataSource(this._client, {bool Function()? isOutageSimulated})
+    : _isOutageSimulated = isOutageSimulated ?? (() => false);
 
   final GraphQLClient _client;
+
+  /// Devuelve `true` cuando la prueba PA-08 simula que la API está caída.
+  final bool Function() _isOutageSimulated;
 
   /// Pide una página del catálogo: [limit] Pokémon a partir de [offset].
   ///
@@ -21,6 +25,9 @@ class PokemonRemoteDataSource {
     required int limit,
     required int offset,
   }) async {
+    // API caída simulada: no se hace ninguna petición.
+    if (_isOutageSimulated()) throw const ServerFailure();
+
     final result = await _client.query(
       QueryOptions(
         document: gql(pokemonPageQuery),

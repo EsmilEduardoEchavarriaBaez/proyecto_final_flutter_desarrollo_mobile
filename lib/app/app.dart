@@ -10,7 +10,8 @@ class PokedexApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Pokédex',  debugShowCheckedModeBanner: false,
+      title: 'Pokédex',
+      debugShowCheckedModeBanner: false,
 
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.white30),

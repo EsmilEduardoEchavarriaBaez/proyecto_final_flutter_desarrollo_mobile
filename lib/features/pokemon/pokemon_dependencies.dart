@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/database/database_provider.dart';
+import '../../core/network/api_outage_simulator.dart';
 import '../../core/network/graphql_client.dart';
 import 'data/local/pokemon_local_datasource.dart';
 import 'data/remote/pokemon_remote_datasource.dart';
@@ -17,7 +18,10 @@ import 'domain/repositories/pokemon_repository.dart';
 final pokemonRepositoryProvider = Provider<PokemonRepository>((ref) {
   return PokemonRepositoryImpl(
     PokemonLocalDataSource(ref.watch(appDatabaseProvider)),
-    PokemonRemoteDataSource(ref.watch(graphQLClientProvider)),
+    PokemonRemoteDataSource(
+      ref.watch(graphQLClientProvider),
+      isOutageSimulated: () => ref.read(apiOutageSimulatorProvider),
+    ),
     SyncCoordinator(),
   );
 });

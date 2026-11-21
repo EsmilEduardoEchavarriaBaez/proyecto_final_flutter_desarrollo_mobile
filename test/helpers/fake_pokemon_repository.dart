@@ -2,89 +2,100 @@ import 'dart:async';
 
 import 'package:proyecto_final_flutter_desarrollo_mobile/features/pokemon/domain/entities/pokemon.dart';
 import 'package:proyecto_final_flutter_desarrollo_mobile/features/pokemon/domain/entities/pokemon_detail.dart';
+import 'package:proyecto_final_flutter_desarrollo_mobile/features/pokemon/domain/entities/pokemon_filter.dart';
 import 'package:proyecto_final_flutter_desarrollo_mobile/features/pokemon/domain/repositories/pokemon_repository.dart';
 
-/// Repositorio falso para probar la capa de presentación sin base de datos
-/// ni red.
+/// Repositorio falso para pruebas de presentación y de sincronización.
+///
+/// - Emite la lista que se le asigna con [setPokemon].
+/// - Puede simular un fallo de sincronización con [syncError].
+/// - Cuenta las llamadas a [syncCatalog] en [syncCalls].
 class FakePokemonRepository implements PokemonRepository {
-  FakePokemonRepository({this.stored = const []});
+  FakePokemonRepository({List<Pokemon> initial = const []})
+    : _pokemon = List.of(initial);
 
-  /// Lo que hay «guardado en la base local».
-  final List<Pokemon> stored;
+  List<Pokemon> _pokemon;
+  final _controller = StreamController<List<Pokemon>>.broadcast();
+  final Map<int, PokemonDetail> _details = {};
 
-  /// Si no es `null`, la sincronización falla con este error.
+  /// Número de veces que se llamó a [syncCatalog].
+  int syncCalls = 0;
+
+  /// Si no es `null`, [syncCatalog] lanza este error.
   Object? syncError;
 
-  /// Si no es `null`, la sincronización queda en curso hasta completarlo.
-  Completer<void>? pendingSync;
+  /// Reemplaza el catálogo y avisa a los suscriptores.
+  void setPokemon(List<Pokemon> pokemon) {
+    _pokemon = List.of(pokemon);
+    _controller.add(List.unmodifiable(_pokemon));
+  }
 
-  /// Valor de `force` recibido en cada llamada a [syncCatalog].
-  final List<bool> syncCalls = [];
+  /// Guarda un detalle para que [watchDetail] lo devuelva.
+  void setDetail(PokemonDetail detail) {
+    _details[detail.pokemon.id] = detail;
+  }
+
+  /// Libera el stream. Llamar en `tearDown` de cada prueba.
+  Future<void> dispose() => _controller.close();
 
   @override
-  Stream<List<Pokemon>> watchPokemon({String query = ''})
-  {
-    final search = query.trim().toLowerCase();
-    if (search.isEmpty) return Stream.value(stored);
-
-    return Stream.value(
-      stored
-          .where((pokemon) => pokemon.name.toLowerCase().contains(search))
-          .toList(),
-    );
+  Stream<List<Pokemon>> watchPokemon(PokemonFilter filter) {
+    return Stream.multi((controller) {
+      controller.add(_applyFilter(_pokemon, filter));
+      final subscription = _controller.stream.listen(
+        (items) => controller.add(_applyFilter(items, filter)),
+        onError: controller.addError,
+        onDone: controller.close,
+      );
+      controller.onCancel = subscription.cancel;
+    });
   }
 
   @override
   Stream<PokemonDetail?> watchDetail(int id) {
-    final pokemon = stored.cast<Pokemon?>().firstWhere(
-      (p) => p?.id == id,
-      orElse: () => null,
-    );
-
-    if (pokemon == null) return Stream.value(null);
-
-    return Stream.value(
-      PokemonDetail(
-        pokemon: pokemon,
-        heightM: 0,
-        weightKg: 0,
-        eggGroups: const [],
-        stats: const [],
-        abilities: const [],
-        evolutions: const [],
-        moves: const [],
-        forms: const [],
-        typeMatchups: const {},
-      ),
-    );
+    return Stream.multi((controller) {
+      controller.add(_details[id]);
+      controller.close();
+    });
   }
-
-  @override
-  Future<int> verifyCatalogIntegrity() async => stored.length;
-
-  @override
-  Future<int> countLocal() async => stored.length;
 
   @override
   Future<void> syncCatalog({bool force = false}) async {
-    syncCalls.add(force);
-    await pendingSync?.future;
-
+    syncCalls++;
     final error = syncError;
     if (error != null) throw error;
   }
+
+  @override
+  Future<int> verifyCatalogIntegrity() async => 0;
+
+  @override
+  Future<int> countLocal() async => _pokemon.length;
+
+  /// Aplica búsqueda por nombre y filtro por tipo, igual que el contrato.
+  ///
+  /// La generación no se filtra aquí: la entidad `Pokemon` no la contiene.
+  List<Pokemon> _applyFilter(List<Pokemon> items, PokemonFilter filter) {
+    final query = filter.nameQuery.trim().toLowerCase();
+
+    final result = items.where((pokemon) {
+      final matchesName =
+          query.isEmpty || pokemon.name.toLowerCase().contains(query);
+      final matchesType =
+          filter.types.isEmpty || pokemon.types.any(filter.types.contains);
+      return matchesName && matchesType;
+    }).toList();
+
+    switch (filter.sort) {
+      case PokemonSort.number:
+        result.sort((a, b) => a.dexNumber.compareTo(b.dexNumber));
+      case PokemonSort.name:
+        result.sort((a, b) => a.name.compareTo(b.name));
+      case PokemonSort.baseTotal:
+        // La entidad `Pokemon` no tiene total base; se mantiene el orden original.
+        break;
+    }
+
+    return List.unmodifiable(result);
+  }
 }
-
-const bulbasaur = Pokemon(
-  id: 1,
-  dexNumber: 1,
-  name: 'bulbasaur',
-  types: ['grass', 'poison'],
-);
-
-const charmander = Pokemon(
-  id: 4,
-  dexNumber: 4,
-  name: 'charmander',
-  types: ['fire'],
-);

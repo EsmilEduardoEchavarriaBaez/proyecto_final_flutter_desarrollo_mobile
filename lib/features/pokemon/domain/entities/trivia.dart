@@ -15,12 +15,7 @@ class TriviaResult {
 }
 
 /// Logros con umbral documentado en el README (RF-TRV-04).
-enum AchievementKind {
-  firstGame,
-  fiveInARow,
-  perfectGame,
-  tenGames,
-}
+enum AchievementKind { firstGame, fiveInARow, perfectGame, tenGames }
 
 class Achievement {
   const Achievement({required this.kind, required this.unlockedAt});

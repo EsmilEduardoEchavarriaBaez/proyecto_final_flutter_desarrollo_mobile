@@ -1,8 +1,8 @@
 import '../../../../core/database/app_database.dart';
-import '../../../../core/database/tables/sync_metadata_table.dart';
 import '../../../../core/error/failures.dart';
 import '../../domain/entities/pokemon.dart';
 import '../../domain/entities/pokemon_detail.dart';
+import '../../domain/entities/pokemon_filter.dart';
 import '../../domain/repositories/pokemon_repository.dart';
 import '../local/pokemon_local_datasource.dart';
 import '../mappers/pokemon_mapper.dart';
@@ -32,33 +32,35 @@ class PokemonRepositoryImpl implements PokemonRepository {
   static const Duration _maxAge = Duration(hours: 24);
 
   @override
-  Stream<List<Pokemon>> watchPokemon({String query = ''}) {
-    return _local
-        .watchAll(query: query)
-        .map((rows) => rows.map(PokemonMapper.toEntity).toList());
+  Stream<List<Pokemon>> watchPokemon(PokemonFilter filter) {
+    // TODO 2.A1: aplicar `filter` (búsqueda, tipos, generación, orden) en el
+    // datasource. Por ahora devuelve el catálogo completo.
+    return _local.watchAll().map(
+      (items) => [
+        for (final item in items) PokemonMapper.toEntity(item.row, item.types),
+      ],
+    );
   }
 
   @override
   Stream<PokemonDetail?> watchDetail(int id) {
-    return _local.watchById(id).map((row) => row != null ? PokemonMapper.toDetail(row) : null);
-  }
-
-  @override
-  Future<int> verifyCatalogIntegrity() {
-    // Por ahora la integridad es simplemente el conteo local.
-    // En el futuro podría comparar con un total esperado de la API.
-    return _local.countAll();
-  }
-
-  @override
-  Future<int> countLocal() {
-    return _local.countAll();
+    // TODO 2.A3: leer el detalle local y pedirlo a GraphQL si no existe.
+    return Stream<PokemonDetail?>.value(null);
   }
 
   @override
   Future<void> syncCatalog({bool force = false}) {
     return _syncCoordinator.run(() => _downloadCatalog(force: force));
   }
+
+  @override
+  Future<int> verifyCatalogIntegrity() async {
+    // TODO 4.A2: comparar la base local con PokeAPI y restaurar filas alteradas.
+    return 0;
+  }
+
+  @override
+  Future<int> countLocal() => _local.count();
 
   Future<void> _downloadCatalog({required bool force}) async {
     final metadata = await _local.getSyncMetadata(_resourceKey);
@@ -78,7 +80,7 @@ class PokemonRepositoryImpl implements PokemonRepository {
         );
 
         final page = await _remote.fetchPage(limit: _pageSize, offset: offset);
-        await _local.upsertAll(page.map(PokemonMapper.toCompanion).toList());
+        await _local.upsertAll(page.map(PokemonMapper.toUpsert).toList());
         offset += page.length;
 
         // Una página incompleta significa que ya no quedan más Pokémon.
@@ -111,6 +113,4 @@ class PokemonRepositoryImpl implements PokemonRepository {
     }
     return DateTime.now().difference(lastSuccessAt) < _maxAge;
   }
-
-
 }

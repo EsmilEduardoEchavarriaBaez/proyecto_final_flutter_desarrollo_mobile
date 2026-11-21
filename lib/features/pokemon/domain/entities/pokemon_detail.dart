@@ -1,11 +1,7 @@
 import 'pokemon.dart';
 
-
-
 class PokemonDetail {
-
   const PokemonDetail({
-
     required this.pokemon,
     required this.heightM,
     required this.weightKg,
@@ -16,12 +12,7 @@ class PokemonDetail {
     required this.moves,
     required this.forms,
     required this.typeMatchups,
-
-
-
-
-});
-
+  });
 
   final Pokemon pokemon;
   final double heightM;
@@ -35,21 +26,17 @@ class PokemonDetail {
 
   final Map<String, double> typeMatchups;
 
-
-  int get baseTotal => stats.fold(0, (sum, stat)=> sum + stat.baseValue);
-
+  int get baseTotal => stats.fold(0, (sum, stat) => sum + stat.baseValue);
 }
 
-class PokemonStat{
-
+class PokemonStat {
   const PokemonStat({required this.name, required this.baseValue});
-  final String name; // hp, attack, defense, special-attack, special-defense, speed
+  final String
+  name; // hp, attack, defense, special-attack, special-defense, speed
   final int baseValue;
-
 }
 
 class PokemonAbility {
-
   const PokemonAbility({
     required this.name,
     required this.isHidden,
@@ -58,10 +45,7 @@ class PokemonAbility {
   final String name;
   final bool isHidden;
   final String? effectSummary;
-
-
 }
-
 
 class PokemonEvolution {
   const PokemonEvolution({
@@ -74,10 +58,7 @@ class PokemonEvolution {
   final int toId;
   final String trigger; // level-up, use-item, trade, happiness, time-of-day...
   final int? minLevel;
-
-
 }
-
 
 class PokemonMove {
   const PokemonMove({
@@ -90,12 +71,9 @@ class PokemonMove {
   final String versionGroup;
   final String learnMethod; // level-up, machine, tutor, egg
   final int? levelLearned;
-
-
-
 }
 
-class PokemonForm{
+class PokemonForm {
   const PokemonForm({
     required this.name,
     required this.types,
@@ -106,7 +84,4 @@ class PokemonForm{
   final List<String> types;
   final String? imageUrl;
   final bool isDefault;
-
-
-
 }

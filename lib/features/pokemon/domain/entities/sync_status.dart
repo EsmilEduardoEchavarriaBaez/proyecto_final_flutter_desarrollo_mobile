@@ -1,21 +1,8 @@
-
 /// Disponibilidad real del servicio GraphQL
-enum ServiceStatus {
-  verifying,
-  online,
-  offline,
-  serviceUnavailable,
-}
+enum ServiceStatus { verifying, online, offline, serviceUnavailable }
 
 /// Actividad de sincronización del catálogo.
-enum SyncState {
-  idle,
-  syncing,
-  completed,
-  failed,
-  waitingRetry,
-}
-
+enum SyncState { idle, syncing, completed, failed, waitingRetry }
 
 class CatalogSyncInfo {
   const CatalogSyncInfo({
@@ -26,7 +13,6 @@ class CatalogSyncInfo {
   });
 
   final SyncState state;
-
 
   final DateTime? lastSuccessAt;
 

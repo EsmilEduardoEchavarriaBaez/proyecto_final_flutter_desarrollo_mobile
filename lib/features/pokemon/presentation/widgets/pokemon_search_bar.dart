@@ -57,10 +57,10 @@ class _PokemonSearchBarState extends ConsumerState<PokemonSearchBar> {
             builder: (context, value, _) => value.text.isEmpty
                 ? const SizedBox.shrink()
                 : IconButton(
-              icon: const Icon(Icons.clear),
-              tooltip: 'Limpiar búsqueda',
-              onPressed: _clear,
-            ),
+                    icon: const Icon(Icons.clear),
+                    tooltip: 'Limpiar búsqueda',
+                    onPressed: _clear,
+                  ),
           ),
         ),
       ),

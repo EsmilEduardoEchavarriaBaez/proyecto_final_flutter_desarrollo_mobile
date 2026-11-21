@@ -9,10 +9,8 @@ Map<String, dynamic> bulbasaurJson({Map<String, dynamic>? sprites}) {
     'pokemon_species_id': 1,
     'pokemontypes': [
       {
-        'type': {'name': 'grass'},
-      },
-      {
-        'type': {'name': 'poison'},
+        'slot': 1,
+        'type': {'id': 12, 'name': 'grass'},
       },
     ],
     'pokemonsprites': [
