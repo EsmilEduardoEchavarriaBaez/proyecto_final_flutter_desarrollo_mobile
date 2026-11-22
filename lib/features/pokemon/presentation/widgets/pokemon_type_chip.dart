@@ -26,6 +26,10 @@ const Map<String, ({String label, Color color})> _typeStyles = {
 /// Luminancia a partir de la cual el texto negro contrasta más que el blanco.
 const double _lightBackgroundLuminance = 0.179;
 
+Color pokemonTypeColor(String type) => _typeStyles[type]?.color ?? Colors.grey;
+
+String pokemonTypeLabel(String type) => _typeStyles[type]?.label ?? type;
+
 /// Etiqueta de color con el tipo de un Pokémon.
 class PokemonTypeChip extends StatelessWidget {
   const PokemonTypeChip({super.key, required this.type});

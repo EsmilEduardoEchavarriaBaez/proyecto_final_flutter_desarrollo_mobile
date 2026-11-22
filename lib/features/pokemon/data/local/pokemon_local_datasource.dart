@@ -1,6 +1,5 @@
 import 'package:drift/drift.dart';
 
-
 import '../../../../core/database/app_database.dart';
 import '../../../../core/database/tables/sync_metadata_table.dart';
 import 'pokemon_upsert.dart';

@@ -5,8 +5,8 @@ import '../../../../core/error/failures.dart';
 import '../../domain/entities/pokemon.dart';
 import '../providers/pokemon_catalog_providers.dart';
 import '../widgets/catalog_message.dart';
-import '../widgets/pokemon_list_item.dart';
 import '../widgets/pokemon_search_bar.dart';
+import '../widgets/pokemon_card.dart';
 
 /// Pantalla principal: el catálogo de Pokémon.
 ///
@@ -130,12 +130,26 @@ class _CatalogBody extends StatelessWidget {
           Expanded(
             child: RefreshIndicator(
               onRefresh: onRetry,
-              child: ListView.builder(
+              child: GridView.builder(
                 padding: const EdgeInsets.all(8),
+                physics: const AlwaysScrollableScrollPhysics(),
+                // Las columnas se calculan según el ancho de la pantalla.
+                // La altura crece con el tamaño de texto del sistema para que
+                // nada se corte con el texto al 200 % (RNF-ACC-04).
+                gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+                  maxCrossAxisExtent: 180,
+                  mainAxisSpacing: 8,
+                  crossAxisSpacing: 8,
+                  mainAxisExtent:
+                      210 *
+                      MediaQuery.textScalerOf(
+                        context,
+                      ).scale(1).clamp(1.0, 2.0).toDouble(),
+                ),
                 itemCount: pokemon.length,
                 itemBuilder: (context, index) {
                   final item = pokemon[index];
-                  return PokemonListItem(key: ValueKey(item.id), pokemon: item);
+                  return PokemonCard(key: ValueKey(item.id), pokemon: item);
                 },
               ),
             ),

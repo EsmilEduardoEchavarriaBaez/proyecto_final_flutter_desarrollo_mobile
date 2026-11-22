@@ -36,9 +36,12 @@ class PokemonRepositoryImpl implements PokemonRepository {
   Stream<List<Pokemon>> watchPokemon(PokemonFilter filter) {
     // TODO 2.A1: aplicar `filter` (búsqueda, tipos, generación, orden) en el
     // datasource. Por ahora devuelve el catálogo completo.
+    final query = filter.nameQuery.trim().toLowerCase();
     return _local.watchAll().map(
       (items) => [
-        for (final item in items) PokemonMapper.toEntity(item.row, item.types),
+        for (final item in items)
+          if (query.isEmpty || item.row.name.toLowerCase().contains(query))
+            PokemonMapper.toEntity(item.row, item.types),
       ],
     );
   }

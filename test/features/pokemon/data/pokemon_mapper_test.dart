@@ -9,7 +9,10 @@ void main() {
       id: 1,
       dexNumber: 1,
       name: 'bulbasaur',
-      types: [PokemonTypeDto(id: 12, name: 'grass'), PokemonTypeDto(id: 4, name: 'poison')],
+      types: [
+        PokemonTypeDto(id: 12, name: 'grass'),
+        PokemonTypeDto(id: 4, name: 'poison'),
+      ],
       imageUrl: 'https://img.test/1.png',
     );
 
@@ -18,10 +21,7 @@ void main() {
     expect(upsert.pokemon.id.value, 1);
     expect(upsert.pokemon.dexNumber.value, 1);
     expect(upsert.pokemon.name.value, 'bulbasaur');
-    expect(upsert.types, [
-      (id: 12, name: 'grass'),
-      (id: 4, name: 'poison'),
-    ]);
+    expect(upsert.types, [(id: 12, name: 'grass'), (id: 4, name: 'poison')]);
     expect(upsert.pokemon.imageUrl.value, 'https://img.test/1.png');
   });
 
@@ -47,4 +47,3 @@ void main() {
     expect(pokemon.imageUrl, isNull);
   });
 }
-

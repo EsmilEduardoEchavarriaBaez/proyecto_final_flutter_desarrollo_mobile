@@ -31,7 +31,9 @@ void main() {
     test('descarga todas las páginas y las guarda en la base local', () async {
       await repository.syncCatalog();
 
-      final pokemon = await repository.watchPokemon(const PokemonFilter()).first;
+      final pokemon = await repository
+          .watchPokemon(const PokemonFilter())
+          .first;
       expect(pokemon, hasLength(120));
       // 120 Pokémon en páginas de 50: tres peticiones.
       expect(remote.requestedOffsets, [0, 50, 100]);
@@ -50,7 +52,9 @@ void main() {
       await repository.syncCatalog();
       await repository.syncCatalog(force: true);
 
-      final pokemon = await repository.watchPokemon(const PokemonFilter()).first;
+      final pokemon = await repository
+          .watchPokemon(const PokemonFilter())
+          .first;
       expect(pokemon, hasLength(120));
     });
 
@@ -103,7 +107,9 @@ void main() {
           throwsA(isA<NetworkFailure>()),
         );
 
-        final pokemon = await repository.watchPokemon(const PokemonFilter()).first;
+        final pokemon = await repository
+            .watchPokemon(const PokemonFilter())
+            .first;
         expect(pokemon, hasLength(50));
 
         final metadata = await local.getSyncMetadata(resourceKey);
@@ -122,7 +128,10 @@ void main() {
 
       // No vuelve a pedir la primera página.
       expect(remote.requestedOffsets, [50, 100]);
-      expect(await repository.watchPokemon(const PokemonFilter()).first, hasLength(120));
+      expect(
+        await repository.watchPokemon(const PokemonFilter()).first,
+        hasLength(120),
+      );
     });
   });
 
@@ -147,7 +156,9 @@ void main() {
       );
 
       // ...pero lo guardado no se pierde.
-      final pokemon = await repository.watchPokemon(const PokemonFilter()).first;
+      final pokemon = await repository
+          .watchPokemon(const PokemonFilter())
+          .first;
       expect(pokemon, hasLength(120));
       expect(pokemon.first.name, 'pokemon-1');
     });

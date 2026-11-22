@@ -31,25 +31,30 @@ class ConnectivityIndicator extends ConsumerWidget {
       null => ('Comprobando conexión…', Icons.wifi_find, Colors.grey.shade700),
     };
 
-    return Material(
-      color: color,
-      // SafeArea evita que el contenido quede debajo de la barra de gestos.
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, size: 16, color: Colors.white),
-              const SizedBox(width: 8),
-              Text(
-                label,
-                style: Theme.of(
-                  context,
-                ).textTheme.labelLarge?.copyWith(color: Colors.white),
-              ),
-            ],
+    return Semantics(
+      liveRegion: true,
+      excludeSemantics: true,
+      label: 'Estado de conexión: $label',
+      child: Material(
+        color: color,
+        // SafeArea evita que el contenido quede debajo de la barra de gestos.
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, size: 16, color: Colors.white),
+                const SizedBox(width: 8),
+                Text(
+                  label,
+                  style: Theme.of(
+                    context,
+                  ).textTheme.labelLarge?.copyWith(color: Colors.white),
+                ),
+              ],
+            ),
           ),
         ),
       ),

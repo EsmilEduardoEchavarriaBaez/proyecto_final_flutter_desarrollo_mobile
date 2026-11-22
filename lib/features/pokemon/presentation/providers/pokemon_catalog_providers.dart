@@ -22,9 +22,9 @@ final pokemonSearchQueryProvider = NotifierProvider<PokemonSearchQuery, String>(
 
 final pokemonListProvider = StreamProvider<List<Pokemon>>((ref) {
   final query = ref.watch(pokemonSearchQueryProvider);
-  return ref.watch(pokemonRepositoryProvider).watchPokemon(
-        PokemonFilter(nameQuery: query),
-      );
+  return ref
+      .watch(pokemonRepositoryProvider)
+      .watchPokemon(PokemonFilter(nameQuery: query));
 });
 
 /// Estado de la sincronización del catálogo con PokeAPI:

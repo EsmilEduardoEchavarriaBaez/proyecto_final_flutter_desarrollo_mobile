@@ -44,6 +44,9 @@ void main() {
     expect(offlineRemote.requestedOffsets, isEmpty);
 
     // Y el catálogo se lee completo de la base local.
-    expect(await repository.watchPokemon(const PokemonFilter()).first, hasLength(120));
+    expect(
+      await repository.watchPokemon(const PokemonFilter()).first,
+      hasLength(120),
+    );
   });
 }
