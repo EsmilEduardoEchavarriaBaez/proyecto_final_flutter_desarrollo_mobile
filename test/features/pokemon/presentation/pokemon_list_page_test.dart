@@ -8,6 +8,7 @@ import 'package:proyecto_final_flutter_desarrollo_mobile/features/pokemon/pokemo
 import 'package:proyecto_final_flutter_desarrollo_mobile/features/pokemon/presentation/pages/pokemon_list_page.dart';
 
 import '../../../helpers/fake_pokemon_repository.dart';
+import '../../../helpers/pokemon_test_data.dart';
 
 void main() {
   /// Abre la pantalla del catálogo usando [repository] en lugar del real.

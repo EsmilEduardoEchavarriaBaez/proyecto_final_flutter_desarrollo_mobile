@@ -4,6 +4,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:proyecto_final_flutter_desarrollo_mobile/core/database/app_database.dart';
 import 'package:proyecto_final_flutter_desarrollo_mobile/features/pokemon/data/local/pokemon_local_datasource.dart';
+import 'package:proyecto_final_flutter_desarrollo_mobile/features/pokemon/domain/entities/pokemon_filter.dart';
 import 'package:proyecto_final_flutter_desarrollo_mobile/features/pokemon/data/repositories/pokemon_repository_impl.dart';
 import 'package:proyecto_final_flutter_desarrollo_mobile/features/pokemon/data/sync/sync_coordinator.dart';
 
@@ -43,6 +44,6 @@ void main() {
     expect(offlineRemote.requestedOffsets, isEmpty);
 
     // Y el catálogo se lee completo de la base local.
-    expect(await repository.watchPokemon().first, hasLength(120));
+    expect(await repository.watchPokemon(const PokemonFilter()).first, hasLength(120));
   });
 }

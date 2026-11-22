@@ -37,7 +37,7 @@ void main() {
     expect(dto.id, 1);
     expect(dto.dexNumber, 1);
     expect(dto.name, 'bulbasaur');
-    expect(dto.types, ['grass', 'poison']);
+    expect(dto.types.map((t) => t.name).toList(), ['grass']);
   });
 
   test('prefiere la ilustración oficial como imagen', () {

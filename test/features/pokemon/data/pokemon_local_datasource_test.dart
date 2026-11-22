@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:proyecto_final_flutter_desarrollo_mobile/core/database/app_database.dart';
 import 'package:proyecto_final_flutter_desarrollo_mobile/core/database/tables/sync_metadata_table.dart';
 import 'package:proyecto_final_flutter_desarrollo_mobile/features/pokemon/data/local/pokemon_local_datasource.dart';
+import 'package:proyecto_final_flutter_desarrollo_mobile/features/pokemon/data/local/pokemon_upsert.dart';
 
 void main() {
   late AppDatabase db;
@@ -17,12 +18,15 @@ void main() {
 
   tearDown(() => db.close());
 
-  PokemonTableCompanion row(int id, String name) {
-    return PokemonTableCompanion.insert(
-      id: Value(id),
-      dexNumber: id,
-      name: name,
-      types: 'grass,poison',
+  PokemonUpsert row(int id, String name) {
+    return PokemonUpsert(
+      pokemon: PokemonTableCompanion.insert(
+        id: Value(id),
+        dexNumber: id,
+        name: name,
+        generation: 1,
+      ),
+      types: const [(id: 12, name: 'grass')],
     );
   }
 
@@ -39,14 +43,14 @@ void main() {
     await dataSource.upsertAll([row(1, 'bulbasaur')]);
 
     final rows = await dataSource.watchAll().first;
-    expect(rows.single.name, 'bulbasaur');
+    expect(rows.single.row.name, 'bulbasaur');
   });
 
   test('watchAll devuelve el catálogo ordenado por id', () async {
     await dataSource.upsertAll([row(3, 'venusaur'), row(1, 'bulbasaur')]);
 
     final rows = await dataSource.watchAll().first;
-    expect(rows.map((r) => r.id), [1, 3]);
+    expect(rows.map((r) => r.row.id), [1, 3]);
   });
 
   test('watchAll vuelve a emitir cuando la tabla cambia', () async {

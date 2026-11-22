@@ -7,6 +7,7 @@ import 'package:proyecto_final_flutter_desarrollo_mobile/features/pokemon/pokemo
 
 import 'helpers/fake_connectivity_repository.dart';
 import 'helpers/fake_pokemon_repository.dart';
+import 'helpers/pokemon_test_data.dart';
 
 void main() {
   testWidgets('la app abre el catálogo con el indicador de conectividad', (

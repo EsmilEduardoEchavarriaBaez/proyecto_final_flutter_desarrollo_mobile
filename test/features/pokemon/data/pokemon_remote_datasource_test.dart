@@ -47,7 +47,8 @@ void main() {
               'pokemon_species_id': 1,
               'pokemontypes': [
                 {
-                  'type': {'name': 'grass'},
+                  'slot': 1,
+                  'type': {'id': 12, 'name': 'grass'},
                 },
               ],
               'pokemonsprites': <dynamic>[],
@@ -61,7 +62,7 @@ void main() {
 
     expect(sentVariables, {'limit': 50, 'offset': 100});
     expect(page.single.name, 'bulbasaur');
-    expect(page.single.types, ['grass']);
+    expect(page.single.types.map((t) => t.name).toList(), ['grass']);
   });
 
   test('sin conexión lanza NetworkFailure', () {
