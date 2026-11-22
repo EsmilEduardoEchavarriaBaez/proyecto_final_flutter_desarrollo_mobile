@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/entities/pokemon.dart';
+import '../../domain/entities/pokemon_filter.dart';
 import '../../pokemon_dependencies.dart';
 
 /// Catálogo de Pokémon leído de la base local.
@@ -21,7 +22,9 @@ final pokemonSearchQueryProvider = NotifierProvider<PokemonSearchQuery, String>(
 
 final pokemonListProvider = StreamProvider<List<Pokemon>>((ref) {
   final query = ref.watch(pokemonSearchQueryProvider);
-  return ref.watch(pokemonRepositoryProvider).watchPokemon(query: query);
+  return ref.watch(pokemonRepositoryProvider).watchPokemon(
+        PokemonFilter(nameQuery: query),
+      );
 });
 
 /// Estado de la sincronización del catálogo con PokeAPI:

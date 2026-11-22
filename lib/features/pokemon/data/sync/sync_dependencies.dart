@@ -12,6 +12,11 @@ import '../../../../core/network/graphql_client.dart';
 final apiHealthCheckerProvider = Provider<ApiHealthChecker>((ref) {
   return GraphQlApiHealthChecker(
     ref.watch(graphQLClientProvider),
-    isOutageSimulated: () => ref.read(apiOutageSimulatorProvider).isOutageSimulated,
+    isOutageSimulated: () =>
+        ref.read(apiOutageSimulatorProvider).isOutageSimulated,
   );
 });
+
+extension on bool {
+  get isOutageSimulated => null;
+}

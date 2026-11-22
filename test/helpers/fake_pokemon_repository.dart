@@ -11,15 +11,18 @@ import 'package:proyecto_final_flutter_desarrollo_mobile/features/pokemon/domain
 /// - Puede simular un fallo de sincronización con [syncError].
 /// - Cuenta las llamadas a [syncCatalog] en [syncCalls].
 class FakePokemonRepository implements PokemonRepository {
-  FakePokemonRepository({List<Pokemon> initial = const []})
-    : _pokemon = List.of(initial);
+  FakePokemonRepository({List<Pokemon> stored = const []})
+    : _pokemon = List.of(stored);
 
   List<Pokemon> _pokemon;
   final _controller = StreamController<List<Pokemon>>.broadcast();
   final Map<int, PokemonDetail> _details = {};
 
-  /// Número de veces que se llamó a [syncCatalog].
-  int syncCalls = 0;
+  /// Registro de llamadas a [syncCatalog]: guarda si se forzó o no.
+  final List<bool> syncCalls = [];
+
+  /// Si no es `null`, [syncCatalog] espera a que este completer se complete.
+  Completer<void>? pendingSync;
 
   /// Si no es `null`, [syncCatalog] lanza este error.
   Object? syncError;
@@ -61,7 +64,8 @@ class FakePokemonRepository implements PokemonRepository {
 
   @override
   Future<void> syncCatalog({bool force = false}) async {
-    syncCalls++;
+    syncCalls.add(force);
+    await pendingSync?.future;
     final error = syncError;
     if (error != null) throw error;
   }

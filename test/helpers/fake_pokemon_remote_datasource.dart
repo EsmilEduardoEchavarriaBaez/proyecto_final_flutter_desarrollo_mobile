@@ -34,7 +34,7 @@ class FakeRemoteDataSource implements PokemonRemoteDataSource {
           id: id,
           dexNumber: id,
           name: 'pokemon-$id',
-          types: const ['normal'],
+          types: const [PokemonTypeDto(id: 1, name: 'normal')],
           imageUrl: null,
         ),
     ];
