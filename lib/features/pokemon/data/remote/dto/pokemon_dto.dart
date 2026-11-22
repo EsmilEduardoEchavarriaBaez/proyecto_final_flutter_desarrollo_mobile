@@ -2,6 +2,7 @@
 ///
 /// Solo existe en la capa de datos. Aquí se concentra el conocimiento de la
 /// forma del JSON: si la API cambia, este es el único archivo que se toca.
+library;
 
 /// Tipo de un Pokémon tal como llega de PokeAPI.
 class PokemonTypeDto {

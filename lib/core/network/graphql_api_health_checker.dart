@@ -13,9 +13,8 @@ class GraphQlApiHealthChecker implements ApiHealthChecker {
   GraphQlApiHealthChecker(
     this._client, {
     bool Function()? isOutageSimulated,
-    Duration timeout = const Duration(seconds: 5),
-  }) : _isOutageSimulated = isOutageSimulated ?? (() => false),
-       _timeout = timeout;
+    this._timeout = const Duration(seconds: 5),
+  }) : _isOutageSimulated = isOutageSimulated ?? (() => false);
 
   final GraphQLClient _client;
   final bool Function() _isOutageSimulated;

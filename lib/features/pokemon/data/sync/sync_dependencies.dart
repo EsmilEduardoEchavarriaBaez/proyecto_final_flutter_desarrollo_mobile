@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/network/api_health_checker.dart';
 import '../../../../core/network/api_outage_simulator.dart';
-import '../../../../core/network/api_health_provider.dart';
 import '../../../../core/network/graphql_api_health_checker.dart';
 import '../../../../core/network/graphql_client.dart';
 
@@ -12,11 +11,6 @@ import '../../../../core/network/graphql_client.dart';
 final apiHealthCheckerProvider = Provider<ApiHealthChecker>((ref) {
   return GraphQlApiHealthChecker(
     ref.watch(graphQLClientProvider),
-    isOutageSimulated: () =>
-        ref.read(apiOutageSimulatorProvider).isOutageSimulated,
+    isOutageSimulated: () => ref.read(apiOutageSimulatorProvider),
   );
 });
-
-extension on bool {
-  get isOutageSimulated => null;
-}
