@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../pokemon/domain/entities/sync_status.dart';
+import '../../../pokemon/presentation/providers/pokemon_catalog_providers.dart';
+import '../../../pokemon/presentation/providers/service_status_provider.dart';
 import '../../domain/entities/connectivity_status.dart';
 import '../providers/connectivity_provider.dart';
 
@@ -15,20 +18,42 @@ class ConnectivityIndicator extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // `value` es `null` durante el instante inicial en que aún no se conoce
     // el estado de la red.
-    final status = ref.watch(connectivityStatusProvider).value;
 
-    final (label, icon, color) = switch (status) {
-      ConnectivityStatus.online => (
-        'En línea',
-        Icons.wifi,
-        Colors.green.shade800,
-      ),
-      ConnectivityStatus.offline => (
-        'Sin conexión',
-        Icons.wifi_off,
-        Colors.red.shade800,
-      ),
-      null => ('Comprobando conexión…', Icons.wifi_find, Colors.grey.shade700),
+    final service = ref.watch();
+    final syncing = ref.watch(catalogSyncProvider).isLoading;
+
+    final (label, icon, color) = switch ((service, syncing)) {
+      (ServiceStatus.offline, _) => (
+          'Sin conexión · datos locales',
+          Icons.wifi_off,
+          Colors.red.shade800,
+        ),
+      (ServiceStatus.serviceUnavailable, _) => (
+          'Servicio no disponible · datos locales',
+          Icons.warning_amber_rounded,
+          Colors.orange.shade900,
+        ),
+      (ServiceStatus.online, true) => (
+          'Sincronizando… puedes seguir navegando',
+          Icons.sync,
+          Colors.blue.shade800,
+        ),
+      (ServiceStatus.online, false) => (
+          'En línea · actualizado',
+          Icons.wifi,
+          Colors.green.shade800,
+        ),
+      (ServiceStatus.verifying, _) => (
+          'Comprobando conexión…',
+          Icons.wifi_find,
+          Colors.grey.shade700,
+        ),
+      // Cubre cualquier otro caso no especificado explícitamente.
+      _ => (
+          'Estado desconocido',
+          Icons.help_outline,
+          Colors.blueGrey,
+        ),
     };
 
     return Semantics(
