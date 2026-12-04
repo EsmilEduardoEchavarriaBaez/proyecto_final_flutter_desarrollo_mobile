@@ -5,8 +5,8 @@ import '../../../../core/error/failures.dart';
 import '../../domain/entities/pokemon.dart';
 import '../providers/pokemon_catalog_providers.dart';
 import '../widgets/catalog_message.dart';
-import '../widgets/pokemon_search_bar.dart';
 import '../widgets/pokemon_card.dart';
+import '../widgets/pokemon_search_bar.dart';
 
 /// Pantalla principal: el catálogo de Pokémon.
 ///

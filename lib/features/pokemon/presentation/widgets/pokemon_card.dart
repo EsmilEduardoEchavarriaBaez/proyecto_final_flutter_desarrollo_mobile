@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../domain/entities/pokemon.dart';
+import '../pages/pokemon_detail_page.dart';
 import 'pokemon_image.dart';
 import 'pokemon_type_chip.dart';
 
@@ -23,8 +24,6 @@ class PokemonCard extends StatelessWidget {
     final typeColor = pokemon.types.isEmpty
         ? Colors.grey
         : pokemonTypeColor(pokemon.types.first);
-    // Color del tipo muy suave sobre la superficie del tema: el texto
-    // conserva el contraste tanto en claro como en oscuro.
     final background = Color.alphaBlend(
       typeColor.withValues(alpha: 0.25),
       theme.colorScheme.surface,
@@ -32,50 +31,61 @@ class PokemonCard extends StatelessWidget {
 
     return Semantics(
       container: true,
-      excludeSemantics: true,
+      button: true,
       label: '$name, número ${pokemon.dexNumber}, tipo $typesText',
       child: Card(
         color: background,
         clipBehavior: Clip.antiAlias,
-        child: Padding(
-          padding: const EdgeInsets.all(8),
-          child: Column(
-            children: [
-              Align(
-                alignment: Alignment.centerRight,
-                child: Text(
-                  _formatDexNumber(pokemon.dexNumber),
-                  style: textTheme.labelLarge,
+        child: InkWell(
+          onTap: () =>
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => PokemonDetailPage(pokemon: pokemon),
                 ),
               ),
-              Expanded(
-                child: Center(
-                  child: PokemonImage(imageUrl: pokemon.imageUrl, size: 96),
+          child: Padding(
+            padding: const EdgeInsets.all(8),
+            child: Column(
+              children: [
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    _formatDexNumber(pokemon.dexNumber),
+                    style: textTheme.labelLarge,
+                  ),
                 ),
-              ),
-              Text(
-                name,
-                style: textTheme.titleMedium,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              const SizedBox(height: 4),
-              Wrap(
-                alignment: WrapAlignment.center,
-                spacing: 4,
-                runSpacing: 4,
-                children: [
-                  for (final type in pokemon.types) PokemonTypeChip(type: type),
-                ],
-              ),
-            ],
+                Expanded(
+                  child: Center(
+                    child: Hero(
+                      tag: 'pokemon-${pokemon.id}',
+                      child: PokemonImage(imageUrl: pokemon.imageUrl, size: 96),
+                    ),
+                  ),
+                ),
+                Text(
+                  name,
+                  style: textTheme.titleMedium,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 4),
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 4,
+                  runSpacing: 4,
+                  children: [
+                    for (final type in pokemon.types) PokemonTypeChip(
+                        type: type),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 }
-
 /// `bulbasaur` → `Bulbasaur`
 String _capitalize(String text) {
   if (text.isEmpty) return text;
