@@ -18,29 +18,29 @@ class ConnectivityIndicator extends ConsumerWidget {
 
     final (label, icon, color) = switch ((service, syncing)) {
       (ServiceStatus.offline, _) => (
-      'Sin conexión · datos locales',
-      Icons.wifi_off,
-      Colors.red.shade800,
+        'Sin conexión · datos locales',
+        Icons.wifi_off,
+        Colors.red.shade800,
       ),
       (ServiceStatus.serviceUnavailable, _) => (
-      'Servicio no disponible · datos locales',
-      Icons.warning_amber_rounded,
-      Colors.orange.shade900,
+        'Servicio no disponible · datos locales',
+        Icons.warning_amber_rounded,
+        Colors.orange.shade900,
       ),
       (ServiceStatus.online, true) => (
-      'Sincronizando… puedes seguir navegando',
-      Icons.sync,
-      Colors.blue.shade800,
+        'Sincronizando… puedes seguir navegando',
+        Icons.sync,
+        Colors.blue.shade800,
       ),
       (ServiceStatus.online, false) => (
-      'En línea · actualizado',
-      Icons.wifi,
-      Colors.green.shade800,
+        'En línea · actualizado',
+        Icons.wifi,
+        Colors.green.shade800,
       ),
       (ServiceStatus.verifying, _) => (
-      'Comprobando conexión…',
-      Icons.wifi_find,
-      Colors.grey.shade700,
+        'Comprobando conexión…',
+        Icons.wifi_find,
+        Colors.grey.shade700,
       ),
     };
 
@@ -62,8 +62,9 @@ class ConnectivityIndicator extends ConsumerWidget {
                   Flexible(
                     child: Text(
                       label,
-                      style: Theme.of(context).textTheme.labelLarge
-                          ?.copyWith(color: Colors.white),
+                      style: Theme.of(
+                        context,
+                      ).textTheme.labelLarge?.copyWith(color: Colors.white),
                     ),
                   ),
                 ],

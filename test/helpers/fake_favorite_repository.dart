@@ -19,7 +19,7 @@ class FakeFavoriteRepository implements FavoriteRepository {
 
   @override
   Stream<List<Pokemon>> watchFavorites() => watchFavoriteIds().map(
-        (ids) => catalog.where((p) => ids.contains(p.id)).toList(),
+    (ids) => catalog.where((p) => ids.contains(p.id)).toList(),
   );
 
   @override

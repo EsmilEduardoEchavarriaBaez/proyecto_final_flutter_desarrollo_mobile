@@ -8,15 +8,13 @@ import '../../../helpers/fake_favorite_repository.dart';
 
 void main() {
   testWidgets('al pulsar el corazón el Pokémon pasa a favorito', (
-      tester,
-      ) async {
+    tester,
+  ) async {
     final repository = FakeFavoriteRepository();
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [
-          favoriteRepositoryProvider.overrideWithValue(repository),
-        ],
+        overrides: [favoriteRepositoryProvider.overrideWithValue(repository)],
         child: const MaterialApp(
           home: Scaffold(body: FavoriteButton(pokemonId: 1)),
         ),

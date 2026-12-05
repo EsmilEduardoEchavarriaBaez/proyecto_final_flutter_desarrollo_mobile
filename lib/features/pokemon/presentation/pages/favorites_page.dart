@@ -7,7 +7,10 @@ import '../widgets/pokemon_card.dart';
 
 /// Pestaña de favoritos: los Pokémon marcados, leídos de la base local.
 class FavoritesPage extends ConsumerWidget {
-  const FavoritesPage({super.key});
+  const FavoritesPage({super.key, this.onGoToCatalog});
+
+  /// Lleva a la pestaña del catálogo desde el estado vacío (PA-15).
+  final VoidCallback? onGoToCatalog;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -24,12 +27,9 @@ class FavoritesPage extends ConsumerWidget {
         ),
         data: (items) {
           if (items.isEmpty) {
-            return const CatalogMessage(
-              icon: Icons.favorite_border,
-              title: 'Aún no tienes favoritos',
-              message: 'Toca el corazón de un Pokémon para guardarlo aquí.',
-            );
+            return _EmptyFavorites(onGoToCatalog: onGoToCatalog);
           }
+
           return GridView.builder(
             padding: const EdgeInsets.all(8),
             gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
@@ -39,10 +39,58 @@ class FavoritesPage extends ConsumerWidget {
               mainAxisExtent: 210,
             ),
             itemCount: items.length,
-            itemBuilder: (context, index) =>
-                PokemonCard(key: ValueKey(items[index].id), pokemon: items[index]),
+            itemBuilder: (context, index) => PokemonCard(
+              key: ValueKey(items[index].id),
+              pokemon: items[index],
+            ),
           );
         },
+      ),
+    );
+  }
+}
+
+class _EmptyFavorites extends StatelessWidget {
+  const _EmptyFavorites({this.onGoToCatalog});
+
+  final VoidCallback? onGoToCatalog;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.favorite_border,
+              size: 64,
+              color: theme.colorScheme.outline,
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'Aún no tienes favoritos',
+              style: theme.textTheme.titleLarge,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Toca el corazón de un Pokémon para guardarlo aquí.',
+              textAlign: TextAlign.center,
+            ),
+            if (onGoToCatalog != null) ...[
+              const SizedBox(height: 24),
+              FilledButton.icon(
+                onPressed: onGoToCatalog,
+                icon: const Icon(Icons.catching_pokemon),
+                label: const Text('Ver catálogo'),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }

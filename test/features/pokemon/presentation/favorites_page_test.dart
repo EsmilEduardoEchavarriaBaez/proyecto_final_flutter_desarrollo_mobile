@@ -30,9 +30,7 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [
-          favoriteRepositoryProvider.overrideWithValue(repository),
-        ],
+        overrides: [favoriteRepositoryProvider.overrideWithValue(repository)],
         child: const MaterialApp(home: FavoritesPage()),
       ),
     );
