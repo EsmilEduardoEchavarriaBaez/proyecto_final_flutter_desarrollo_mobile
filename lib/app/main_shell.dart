@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../features/pokemon/presentation/pages/favorites_page.dart';
 import '../features/pokemon/presentation/pages/pokemon_list_page.dart';
+import '../features/pokemon/presentation/pages/trivia_page.dart';
+
 
 /// Contenedor principal con la barra de navegación inferior.
 ///
@@ -24,7 +26,7 @@ class _MainShellState extends State<MainShell> {
         children: const [
           PokemonListPage(),
           FavoritesPage(),
-          _Pendiente(titulo: 'Trivia'),
+          TriviaPage(),
           _Pendiente(titulo: 'Ajustes'),
         ],
       ),

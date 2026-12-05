@@ -30,7 +30,7 @@ class _PokemonSearchBarState extends ConsumerState<PokemonSearchBar> {
   void _clear() {
     _controller.clear();
     _timer?.cancel();
-    ref.read(pokemonFilterProvider.notifier).clear();
+    ref.read(pokemonFilterProvider.notifier).setQuery('');
   }
 
   @override

@@ -11,8 +11,8 @@ import '../../domain/entities/sync_status.dart';
 ///
 /// Solo consulta la API cuando la red aparece o vuelve (no en bucle), porque
 /// cada comprobación cuenta para el límite de 100 peticiones por hora.
-class ServiceStatusProvider extends Notifier<ServiceStatus> {
-  static const _setleDelay = Duration(seconds: 1);
+class ServiceStatusNotifier extends Notifier<ServiceStatus> {
+  static const _settleDelay = Duration(seconds: 1);
   Timer? _timer;
 
   @override
@@ -23,8 +23,8 @@ class ServiceStatusProvider extends Notifier<ServiceStatus> {
       final status = next.value;
       if (status == null) return;
       _timer?.cancel();
-
-      _timer = Timer(_setleDelay, () => _evaluate(status));
+      // Espera a que la red se estabilice para evitar parpadeos (IND-06).
+      _timer = Timer(_settleDelay, () => _evaluate(status));
     }, fireImmediately: true);
 
     return ServiceStatus.verifying;
@@ -40,6 +40,7 @@ class ServiceStatusProvider extends Notifier<ServiceStatus> {
     state = reachable ? ServiceStatus.online : ServiceStatus.serviceUnavailable;
   }
 
+  /// Para «Reintentar» o antes de una sincronización manual.
   Future<void> recheck() async {
     final network = ref.read(connectivityStatusProvider).value;
     if (network != null) await _evaluate(network);
@@ -47,6 +48,6 @@ class ServiceStatusProvider extends Notifier<ServiceStatus> {
 }
 
 final serviceStatusProvider =
-    NotifierProvider<ServiceStatusProvider, ServiceStatus>(
-  ServiceStatusProvider.new,
+NotifierProvider<ServiceStatusNotifier, ServiceStatus>(
+  ServiceStatusNotifier.new,
 );
