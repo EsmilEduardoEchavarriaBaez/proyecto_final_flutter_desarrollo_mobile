@@ -13,7 +13,6 @@ import '../widgets/detail/type_matchups_section.dart';
 import '../widgets/favorite_button.dart';
 import '../widgets/pokemon_image.dart';
 
-
 /// Pantalla de detalle. Muestra la cabecera al instante con los datos de la
 /// lista y espera la información completa de la base local.
 class PokemonDetailPage extends ConsumerWidget {

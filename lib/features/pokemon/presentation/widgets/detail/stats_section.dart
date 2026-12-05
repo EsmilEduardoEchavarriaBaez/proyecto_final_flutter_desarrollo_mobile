@@ -40,10 +40,7 @@ class StatsSection extends StatelessWidget {
                   width: 110,
                   child: Text(_statLabels[stat.name] ?? stat.name),
                 ),
-                SizedBox(
-                  width: 36,
-                  child: Text('${stat.baseValue}'),
-                ),
+                SizedBox(width: 36, child: Text('${stat.baseValue}')),
                 Expanded(
                   child: LinearProgressIndicator(
                     value: stat.baseValue / _maxBaseStat,

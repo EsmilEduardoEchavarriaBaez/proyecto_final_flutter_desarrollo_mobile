@@ -7,6 +7,8 @@ import '../providers/pokemon_catalog_providers.dart';
 import '../widgets/catalog_message.dart';
 import '../widgets/pokemon_card.dart';
 import '../widgets/pokemon_search_bar.dart';
+import '../../domain/filter/pokemon_filter_rules.dart';
+import '../widgets/pokemon_filter_sheet.dart';
 
 /// Pantalla principal: el catálogo de Pokémon.
 ///
@@ -23,7 +25,9 @@ class PokemonListPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final catalog = ref.watch(pokemonListProvider);
     final sync = ref.watch(catalogSyncProvider);
-    final query = ref.watch(pokemonFilterProvider).nameQuery;
+    final filter = ref.watch(pokemonFilterProvider);
+    final query = filter.nameQuery;
+    final activeFilters = activeFilterCount(filter);
 
     final isSyncing = sync.isLoading;
     // Mientras se vuelve a intentar, el error anterior deja de mostrarse.
@@ -34,8 +38,17 @@ class PokemonListPage extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Pokédex'),
-        // Barra fina de progreso mientras se descarga en segundo plano. El
-        // espacio se reserva siempre para que la pantalla no salte.
+        actions: [
+          IconButton(
+            tooltip: 'Filtros',
+            onPressed: () => showPokemonFilterSheet(context),
+            icon: Badge(
+              isLabelVisible: activeFilters > 0,
+              label: Text('$activeFilters'),
+              child: const Icon(Icons.tune),
+            ),
+          ),
+        ],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(4),
           child: isSyncing

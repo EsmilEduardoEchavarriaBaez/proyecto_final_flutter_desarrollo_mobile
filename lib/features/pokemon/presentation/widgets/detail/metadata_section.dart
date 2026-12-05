@@ -26,7 +26,7 @@ class MetadataSection extends StatelessWidget {
         Text('Peso: ${weightKg.toStringAsFixed(1)} kg'),
         Text(
           'Grupos huevo: '
-              '${eggGroups.isEmpty ? '—' : eggGroups.join(', ')}',
+          '${eggGroups.isEmpty ? '—' : eggGroups.join(', ')}',
         ),
       ],
     );

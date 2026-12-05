@@ -3,7 +3,15 @@ import '../entities/pokemon_filter.dart';
 
 /// Último número de la Pokédex nacional de cada generación (1 a 9).
 const List<int> _lastDexOfGeneration = [
-  151, 251, 386, 493, 649, 721, 809, 905, 1025,
+  151,
+  251,
+  386,
+  493,
+  649,
+  721,
+  809,
+  905,
+  1025,
 ];
 
 /// Generación a la que pertenece un número de la Pokédex nacional.
@@ -25,8 +33,7 @@ bool matchesFilter(Pokemon pokemon, PokemonFilter filter) {
   if (query.isNotEmpty && !pokemon.name.toLowerCase().contains(query)) {
     return false;
   }
-  if (filter.types.isNotEmpty &&
-      !pokemon.types.any(filter.types.contains)) {
+  if (filter.types.isNotEmpty && !pokemon.types.any(filter.types.contains)) {
     return false;
   }
   if (filter.generations.isNotEmpty &&
@@ -45,7 +52,7 @@ List<Pokemon> sortPokemon(List<Pokemon> pokemon, PokemonSort sort) {
     case PokemonSort.name:
       sorted.sort((a, b) => a.name.compareTo(b.name));
     case PokemonSort.baseTotal:
-    // Las estadísticas todavía no llegan a la base: se ordena por número.
+      // Las estadísticas todavía no llegan a la base: se ordena por número.
       sorted.sort((a, b) => a.dexNumber.compareTo(b.dexNumber));
   }
   return sorted;

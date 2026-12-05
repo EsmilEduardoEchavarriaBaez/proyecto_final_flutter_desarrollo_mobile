@@ -59,9 +59,7 @@ class _MatchupRow extends StatelessWidget {
           Wrap(
             spacing: 4,
             runSpacing: 4,
-            children: [
-              for (final type in types) PokemonTypeChip(type: type),
-            ],
+            children: [for (final type in types) PokemonTypeChip(type: type)],
           ),
         ],
       ),

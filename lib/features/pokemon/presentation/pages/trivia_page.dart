@@ -1,211 +1,218 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../domain/entities/pokemon.dart';
 import '../../domain/entities/trivia.dart';
 import '../../domain/trivia/trivia_game.dart';
 import '../../domain/trivia/trivia_scoring.dart';
 import '../providers/trivia_provider.dart';
-import '../widgets/catalog_message.dart';
-import '../widgets/pokemon_image.dart';
+import '../widgets/pokemon_silhouette.dart';
+import 'ranking_page.dart';
 
-/// Pestaña de trivia: «¿Quién es este Pokémon?» (RF-TRV-01).
 class TriviaPage extends ConsumerWidget {
   const TriviaPage({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final trivia = ref.watch(triviaProvider);
+    final state = ref.watch(triviaProvider);
+    final notifier = ref.read(triviaProvider.notifier);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Trivia')),
-      body: switch (trivia.phase) {
-        TriviaPhase.setup => _Setup(trivia: trivia),
-        TriviaPhase.notEnough => CatalogMessage(
-          icon: Icons.lock_outline,
-          title: 'Necesitas al menos ${TriviaGame.minimumPokemon} Pokémon',
-          message:
-          'Ahora tienes ${trivia.available} guardados. '
-              'Descarga el catálogo para poder jugar.',
+      body: switch (state.phase) {
+        TriviaPhase.idle => _Intro(
+          onStart: notifier.start,
+          onRanking: () => _openRanking(context),
         ),
-        TriviaPhase.playing => _Playing(trivia: trivia),
-        TriviaPhase.finished => _Result(trivia: trivia),
+        TriviaPhase.insufficient => _Insufficient(count: state.localCount),
+        TriviaPhase.playing => _Question(
+          state: state,
+          onAnswer: notifier.answer,
+        ),
+        TriviaPhase.finished => _Result(
+          state: state,
+          onRestart: notifier.start,
+        ),
       },
     );
   }
 }
 
-/// Elegir 5 o 10 preguntas y empezar.
-class _Setup extends ConsumerWidget {
-  const _Setup({required this.trivia});
+void _openRanking(BuildContext context) {
+  Navigator.of(context).push(
+    MaterialPageRoute<void>(builder: (_) => const RankingPage()),
+  );
+}
 
-  final TriviaState trivia;
+class _Intro extends StatelessWidget {
+  const _Intro({required this.onStart, required this.onRanking});
+
+  final Future<void> Function() onStart;
+  final VoidCallback onRanking;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final notifier = ref.read(triviaProvider.notifier);
-
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.quiz, size: 64),
-            const SizedBox(height: 16),
-            Text(
-              '¿Quién es este Pokémon?',
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: 8),
-            const Text('Verás una silueta y tendrás 15 s para adivinarlo.'),
-            const SizedBox(height: 24),
-            Text(
-              'Número de preguntas',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 8),
-            SegmentedButton<int>(
-              segments: const [
-                ButtonSegment(value: 5, label: Text('5')),
-                ButtonSegment(value: 10, label: Text('10')),
-              ],
-              selected: {trivia.questionCount},
-              onSelectionChanged: (s) => notifier.setQuestionCount(s.first),
-            ),
-            const SizedBox(height: 24),
-            FilledButton.icon(
-              style: FilledButton.styleFrom(
-                minimumSize: const Size.fromHeight(48),
-              ),
-              onPressed: () => notifier.start(),
-              icon: const Icon(Icons.play_arrow),
-              label: const Text('Empezar'),
-            ),
-          ],
-        ),
+  Widget build(BuildContext context) {
+    return _Centered(
+      icon: Icons.quiz,
+      title: '¿Quién es ese Pokémon?',
+      message:
+      'Adivina el Pokémon a partir de su silueta. '
+          '$triviaQuestionCount preguntas, '
+          '${TriviaScoring.timePerQuestion.inSeconds} segundos por pregunta.',
+      action: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          FilledButton(onPressed: onStart, child: const Text('Empezar')),
+          const SizedBox(height: 8),
+          TextButton(onPressed: onRanking, child: const Text('Ver ranking')),
+        ],
       ),
     );
   }
 }
 
-/// Pregunta en curso: silueta, temporizador y cuatro opciones.
-class _Playing extends ConsumerWidget {
-  const _Playing({required this.trivia});
+class _Insufficient extends StatelessWidget {
+  const _Insufficient({required this.count});
 
-  final TriviaState trivia;
+  final int count;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final question = trivia.question;
+  Widget build(BuildContext context) {
+    return _Centered(
+      icon: Icons.cloud_download,
+      title: 'Aún no hay suficientes Pokémon',
+      message:
+      'Tienes $count de ${TriviaGame.minimumPokemon} necesarios. '
+          'Espera a que termine la descarga del catálogo.',
+    );
+  }
+}
+
+class _Question extends StatelessWidget {
+  const _Question({required this.state, required this.onAnswer});
+
+  final TriviaState state;
+  final void Function(Pokemon choice) onAnswer;
+
+  @override
+  Widget build(BuildContext context) {
+    final question = state.question;
     if (question == null) return const SizedBox.shrink();
 
-    final notifier = ref.read(triviaProvider.notifier);
-    final total = trivia.game?.totalQuestions ?? 0;
-    final correct = question.answer;
-    final timeLimit = TriviaScoring.timePerQuestion.inSeconds;
+    final theme = Theme.of(context);
+    final answer = question.answer;
+    final answered = state.isAnswered;
+    final total = TriviaScoring.timePerQuestion.inSeconds;
 
-    final image = PokemonImage(imageUrl: correct.imageUrl, size: 200);
-
-    return Padding(
+    return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          LinearProgressIndicator(value: trivia.secondsLeft / timeLimit),
-          const SizedBox(height: 8),
           Text(
-            'Pregunta ${trivia.questionNumber} de $total · '
-                '${trivia.secondsLeft} s',
-            style: Theme.of(context).textTheme.titleSmall,
+            'Pregunta ${state.questionNumber} de ${state.totalQuestions} · '
+                'Puntaje ${state.score}',
+            style: theme.textTheme.titleSmall,
+            textAlign: TextAlign.center,
           ),
-          Expanded(
-            child: Center(
-              // Silueta: negro sobre la imagen hasta que se responde.
-              child: trivia.revealed
-                  ? image
-                  : ColorFiltered(
-                colorFilter: const ColorFilter.mode(
-                  Colors.black,
-                  BlendMode.srcIn,
-                ),
-                child: image,
-              ),
+          const SizedBox(height: 8),
+          LinearProgressIndicator(value: state.secondsLeft / total),
+          const SizedBox(height: 4),
+          Text(
+            '${state.secondsLeft} s restantes',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodySmall,
+          ),
+          const SizedBox(height: 16),
+          Center(
+            child: PokemonSilhouette(
+              imageUrl: answer.imageUrl,
+              revealed: answered,
             ),
           ),
-          if (trivia.revealed)
-            Text(
-              'Era ${_capitalize(correct.name)}',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
+          // El texto dice el resultado; el color no es el único indicador.
+          Text(
+            _feedback(state),
+            textAlign: TextAlign.center,
+            style: theme.textTheme.titleMedium,
+          ),
+          const SizedBox(height: 16),
           for (final option in question.options)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
-              child: _OptionButton(
-                label: _capitalize(option.name),
-                color: _colorFor(option, trivia),
-                onPressed: trivia.revealed
-                    ? null
-                    : () => notifier.answer(option),
+              child: SizedBox(
+                height: 48,
+                child: OutlinedButton.icon(
+                  onPressed: answered ? null : () => onAnswer(option),
+                  icon: Icon(_optionIcon(question, option, state)),
+                  label: Text(_capitalize(option.name)),
+                ),
               ),
             ),
         ],
       ),
     );
   }
-
-  /// Verde para la correcta, rojo si la elegida es incorrecta.
-  Color? _colorFor(dynamic option, TriviaState trivia) {
-    if (!trivia.revealed) return null;
-    final answer = trivia.question!.answer;
-    if (option.id == answer.id) return Colors.green.shade700;
-    if (option.id == trivia.selected?.id) return Colors.red.shade700;
-    return null;
-  }
 }
 
-/// Botón de opción con altura mínima de 48 dp (RNF-ACC-03).
-class _OptionButton extends StatelessWidget {
-  const _OptionButton({
-    required this.label,
-    required this.onPressed,
-    this.color,
-  });
+class _Result extends StatelessWidget {
+  const _Result({required this.state, required this.onRestart});
 
-  final String label;
-  final VoidCallback? onPressed;
-  final Color? color;
+  final TriviaState state;
+  final Future<void> Function() onRestart;
 
   @override
   Widget build(BuildContext context) {
-    return FilledButton(
-      style: FilledButton.styleFrom(
-        minimumSize: const Size.fromHeight(48),
-        backgroundColor: color,
+    final theme = Theme.of(context);
+
+    return _Centered(
+      icon: Icons.emoji_events,
+      title: 'Partida terminada',
+      message:
+      'Puntaje: ${state.score}\n'
+          'Aciertos: ${state.correctAnswers} de ${state.totalQuestions}',
+      extra: Column(
+        children: [
+          if (state.unlocked.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            Text('Logros desbloqueados', style: theme.textTheme.titleSmall),
+            for (final kind in state.unlocked) Text(_achievementName(kind)),
+          ],
+          if (state.saveFailed) ...[
+            const SizedBox(height: 16),
+            Text(
+              'No se pudo guardar el resultado.',
+              style: TextStyle(color: theme.colorScheme.error),
+            ),
+          ],
+        ],
       ),
-      onPressed: onPressed,
-      child: Text(label),
+      action: FilledButton(
+        onPressed: onRestart,
+        child: const Text('Jugar otra vez'),
+      ),
     );
   }
 }
 
-/// Resultado final: puntos, aciertos, racha y logros desbloqueados.
-class _Result extends ConsumerWidget {
-  const _Result({required this.trivia});
+class _Centered extends StatelessWidget {
+  const _Centered({
+    required this.icon,
+    required this.title,
+    required this.message,
+    this.extra,
+    this.action,
+  });
 
-  final TriviaState trivia;
+  final IconData icon;
+  final String title;
+  final String message;
+  final Widget? extra;
+  final Widget? action;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final game = trivia.game;
-    if (game == null) return const SizedBox.shrink();
-
-    // gamesPlayed = 1 hasta conectar el historial de la capa data.
-    final achievements = TriviaScoring.achievementsFor(
-      correctAnswers: game.correctAnswers,
-      totalQuestions: game.totalQuestions,
-      longestStreak: game.longestStreak,
-      gamesPlayed: 1,
-    );
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
     return Center(
@@ -214,40 +221,20 @@ class _Result extends ConsumerWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('Partida terminada', style: theme.textTheme.titleLarge),
+            Icon(icon, size: 64, color: theme.colorScheme.outline),
             const SizedBox(height: 16),
-            Text('${game.score} puntos', style: theme.textTheme.displaySmall),
-            const SizedBox(height: 8),
             Text(
-              'Aciertos: ${game.correctAnswers} de ${game.totalQuestions}',
+              title,
+              style: theme.textTheme.titleLarge,
+              textAlign: TextAlign.center,
             ),
-            Text('Mejor racha: ${game.longestStreak}'),
-            const SizedBox(height: 16),
-            if (achievements.isNotEmpty) ...[
-              Text('Logros', style: theme.textTheme.titleMedium),
-              const SizedBox(height: 8),
-              Wrap(
-                alignment: WrapAlignment.center,
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final kind in achievements)
-                    Chip(
-                      avatar: const Icon(Icons.emoji_events, size: 18),
-                      label: Text(_achievementLabel(kind)),
-                    ),
-                ],
-              ),
+            const SizedBox(height: 8),
+            Text(message, textAlign: TextAlign.center),
+            ?extra,
+            if (action != null) ...[
               const SizedBox(height: 24),
+              action!,
             ],
-            FilledButton.icon(
-              style: FilledButton.styleFrom(
-                minimumSize: const Size.fromHeight(48),
-              ),
-              onPressed: () => ref.read(triviaProvider.notifier).reset(),
-              icon: const Icon(Icons.replay),
-              label: const Text('Jugar de nuevo'),
-            ),
           ],
         ),
       ),
@@ -255,14 +242,32 @@ class _Result extends ConsumerWidget {
   }
 }
 
-String _achievementLabel(AchievementKind kind) {
-  return switch (kind) {
-    AchievementKind.firstGame => 'Primera partida',
-    AchievementKind.fiveInARow => 'Racha de 5',
-    AchievementKind.perfectGame => 'Partida perfecta',
-    AchievementKind.tenGames => 'Diez partidas',
-  };
+String _feedback(TriviaState state) {
+  if (!state.isAnswered) return '';
+  final name = _capitalize(state.question!.answer.name);
+  if (state.wasCorrect == true) return 'Correcto: $name';
+  if (state.selected == null) return 'Se acabó el tiempo. Era $name';
+  return 'Incorrecto. Era $name';
 }
 
+IconData _optionIcon(
+    TriviaQuestion question,
+    Pokemon option,
+    TriviaState state,
+    ) {
+  if (!state.isAnswered) return Icons.catching_pokemon_outlined;
+  if (option.id == question.answer.id) return Icons.check_circle;
+  if (option.id == state.selected?.id) return Icons.cancel;
+  return Icons.catching_pokemon_outlined;
+}
+
+String _achievementName(AchievementKind kind) => switch (kind) {
+  AchievementKind.firstGame => 'Primera partida',
+  AchievementKind.fiveInARow => 'Cinco seguidas',
+  AchievementKind.perfectGame => 'Partida perfecta',
+  AchievementKind.tenGames => 'Diez partidas',
+};
+
+/// `bulbasaur` → `Bulbasaur`
 String _capitalize(String text) =>
     text.isEmpty ? text : text[0].toUpperCase() + text.substring(1);

@@ -6,8 +6,8 @@ import '../../pokemon_dependencies.dart';
 /// Detalle de un Pokémon leído de la base local. Devuelve `null` si todavía
 /// no se ha descargado (lo resuelve el TODO 2.A3 de la capa data).
 final pokemonDetailProvider = StreamProvider.family<PokemonDetail?, int>((
-    ref,
-    id,
-    ) {
+  ref,
+  id,
+) {
   return ref.watch(pokemonRepositoryProvider).watchDetail(id);
 });

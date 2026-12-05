@@ -4,7 +4,6 @@ import '../features/pokemon/presentation/pages/favorites_page.dart';
 import '../features/pokemon/presentation/pages/pokemon_list_page.dart';
 import '../features/pokemon/presentation/pages/trivia_page.dart';
 
-
 /// Contenedor principal con la barra de navegación inferior.
 ///
 /// Cada pestaña conserva su estado gracias a [IndexedStack].
@@ -16,23 +15,27 @@ class MainShell extends StatefulWidget {
 }
 
 class _MainShellState extends State<MainShell> {
+  static const _catalogIndex = 0;
+
   int _index = 0;
+
+  void _goTo(int index) => setState(() => _index = index);
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: IndexedStack(
         index: _index,
-        children: const [
-          PokemonListPage(),
-          FavoritesPage(),
-          TriviaPage(),
-          _Pendiente(titulo: 'Ajustes'),
+        children: [
+          const PokemonListPage(),
+          FavoritesPage(onGoToCatalog: () => _goTo(_catalogIndex)),
+          const TriviaPage(),
+          const _Pendiente(titulo: 'Ajustes'),
         ],
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
-        onDestinationSelected: (i) => setState(() => _index = i),
+        onDestinationSelected: _goTo,
         destinations: const [
           NavigationDestination(
             icon: Icon(Icons.catching_pokemon_outlined),

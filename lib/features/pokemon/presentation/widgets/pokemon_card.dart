@@ -38,12 +38,11 @@ class PokemonCard extends StatelessWidget {
         color: background,
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: () =>
-              Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => PokemonDetailPage(pokemon: pokemon),
-                ),
-              ),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => PokemonDetailPage(pokemon: pokemon),
+            ),
+          ),
           child: Padding(
             padding: const EdgeInsets.all(8),
             child: Column(
@@ -80,8 +79,8 @@ class PokemonCard extends StatelessWidget {
                   spacing: 4,
                   runSpacing: 4,
                   children: [
-                    for (final type in pokemon.types) PokemonTypeChip(
-                        type: type),
+                    for (final type in pokemon.types)
+                      PokemonTypeChip(type: type),
                   ],
                 ),
               ],
@@ -92,6 +91,7 @@ class PokemonCard extends StatelessWidget {
     );
   }
 }
+
 /// `bulbasaur` → `Bulbasaur`
 String _capitalize(String text) {
   if (text.isEmpty) return text;

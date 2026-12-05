@@ -58,17 +58,16 @@ class TriviaGame {
     final picked = shuffled.take(questionCount).toList();
 
     final questions = [
-      for (final answer in picked)
-        _buildQuestion(answer, pokemon, rng),
+      for (final answer in picked) _buildQuestion(answer, pokemon, rng),
     ];
     return TriviaGame._(questions);
   }
 
   static TriviaQuestion _buildQuestion(
-      Pokemon answer,
-      List<Pokemon> pool,
-      Random rng,
-      ) {
+    Pokemon answer,
+    List<Pokemon> pool,
+    Random rng,
+  ) {
     final distractors = (List.of(pool)..remove(answer))..shuffle(rng);
     final options = [answer, ...distractors.take(optionsPerQuestion - 1)]
       ..shuffle(rng);
