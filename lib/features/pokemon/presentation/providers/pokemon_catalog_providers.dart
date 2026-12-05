@@ -16,15 +16,26 @@ class PokemonSearchQuery extends Notifier<String> {
   void set(String value) => state = value;
 }
 
-final pokemonSearchQueryProvider = NotifierProvider<PokemonSearchQuery, String>(
-  PokemonSearchQuery.new,
+class PokemonFilterNotifier extends Notifier<PokemonFilter> {
+  @override
+  PokemonFilter build() => const PokemonFilter();
+
+  void setQuery(String value) => state = state.copyWith(nameQuery: value);
+  void setTypes(Set<String> value) => state = state.copyWith(types: value);
+  void setGenerations(Set<int> value) =>
+      state = state.copyWith(generations: value);
+  void setSort(PokemonSort value) => state = state.copyWith(sort: value);
+  void clear() => state = const PokemonFilter();
+}
+
+final pokemonFilterProvider =
+NotifierProvider<PokemonFilterNotifier, PokemonFilter>(
+  PokemonFilterNotifier.new,
 );
 
 final pokemonListProvider = StreamProvider<List<Pokemon>>((ref) {
-  final query = ref.watch(pokemonSearchQueryProvider);
-  return ref
-      .watch(pokemonRepositoryProvider)
-      .watchPokemon(PokemonFilter(nameQuery: query));
+  final filter = ref.watch(pokemonFilterProvider);
+  return ref.watch(pokemonRepositoryProvider).watchPokemon(filter);
 });
 
 /// Estado de la sincronización del catálogo con PokeAPI:

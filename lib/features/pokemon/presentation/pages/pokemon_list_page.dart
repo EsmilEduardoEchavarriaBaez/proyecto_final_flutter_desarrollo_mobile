@@ -23,7 +23,7 @@ class PokemonListPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final catalog = ref.watch(pokemonListProvider);
     final sync = ref.watch(catalogSyncProvider);
-    final query = ref.watch(pokemonSearchQueryProvider);
+    final query = ref.watch(pokemonFilterProvider).nameQuery;
 
     final isSyncing = sync.isLoading;
     // Mientras se vuelve a intentar, el error anterior deja de mostrarse.

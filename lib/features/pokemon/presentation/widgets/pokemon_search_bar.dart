@@ -23,14 +23,14 @@ class _PokemonSearchBarState extends ConsumerState<PokemonSearchBar> {
   void _onChanged(String text) {
     _timer?.cancel();
     _timer = Timer(_debounce, () {
-      ref.read(pokemonSearchQueryProvider.notifier).set(text.trim());
+      ref.read(pokemonFilterProvider.notifier).setQuery(text.trim());
     });
   }
 
   void _clear() {
     _controller.clear();
     _timer?.cancel();
-    ref.read(pokemonSearchQueryProvider.notifier).set('');
+    ref.read(pokemonFilterProvider.notifier).clear();
   }
 
   @override
