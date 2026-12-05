@@ -1,5 +1,6 @@
 import '../../../pokemon/domain/entities/pokemon.dart';
 
+
 abstract class FavoriteRepository {
   /// Ids de favoritos. Stream reactivo
   Stream<Set<int>> watchFavoriteIds();

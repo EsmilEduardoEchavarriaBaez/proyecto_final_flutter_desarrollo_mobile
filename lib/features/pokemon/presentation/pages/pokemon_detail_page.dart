@@ -10,6 +10,7 @@ import '../widgets/detail/evolutions_section.dart';
 import '../widgets/detail/metadata_section.dart';
 import '../widgets/detail/stats_section.dart';
 import '../widgets/detail/type_matchups_section.dart';
+import '../widgets/favorite_button.dart';
 import '../widgets/pokemon_image.dart';
 
 
@@ -28,7 +29,10 @@ class PokemonDetailPage extends ConsumerWidget {
         : pokemon.name[0].toUpperCase() + pokemon.name.substring(1);
 
     return Scaffold(
-      appBar: AppBar(title: Text(name)),
+      appBar: AppBar(
+        title: Text(name),
+        actions: [FavoriteButton(pokemonId: pokemon.id)],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [

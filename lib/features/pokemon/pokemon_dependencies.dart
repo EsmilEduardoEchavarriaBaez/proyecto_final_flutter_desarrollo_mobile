@@ -7,7 +7,9 @@ import 'data/local/pokemon_local_datasource.dart';
 import 'data/remote/pokemon_remote_datasource.dart';
 import 'data/repositories/pokemon_repository_impl.dart';
 import 'data/sync/sync_coordinator.dart';
+import 'domain/repositories/favorite_repository.dart';
 import 'domain/repositories/pokemon_repository.dart';
+
 
 /// Inyección de dependencias de la funcionalidad Pokémon.
 ///
@@ -23,5 +25,11 @@ final pokemonRepositoryProvider = Provider<PokemonRepository>((ref) {
       isOutageSimulated: () => ref.read(apiOutageSimulatorProvider),
     ),
     SyncCoordinator(),
+  );
+});
+
+final favoriteRepositoryProvider = Provider<FavoriteRepository>((ref) {
+  throw UnimplementedError(
+    'favoriteRepositoryProvider: falta la implementación de la capa data.',
   );
 });

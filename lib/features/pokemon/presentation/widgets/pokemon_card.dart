@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../domain/entities/pokemon.dart';
 import '../pages/pokemon_detail_page.dart';
+import 'favorite_button.dart';
 import 'pokemon_image.dart';
 import 'pokemon_type_chip.dart';
 
@@ -47,12 +48,17 @@ class PokemonCard extends StatelessWidget {
             padding: const EdgeInsets.all(8),
             child: Column(
               children: [
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: Text(
-                    _formatDexNumber(pokemon.dexNumber),
-                    style: textTheme.labelLarge,
-                  ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        _formatDexNumber(pokemon.dexNumber),
+                        textAlign: TextAlign.start,
+                        style: textTheme.labelLarge,
+                      ),
+                    ),
+                    FavoriteButton(pokemonId: pokemon.id),
+                  ],
                 ),
                 Expanded(
                   child: Center(
