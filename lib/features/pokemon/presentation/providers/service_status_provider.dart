@@ -48,6 +48,6 @@ class ServiceStatusNotifier extends Notifier<ServiceStatus> {
 }
 
 final serviceStatusProvider =
-NotifierProvider<ServiceStatusNotifier, ServiceStatus>(
-  ServiceStatusNotifier.new,
-);
+    NotifierProvider<ServiceStatusNotifier, ServiceStatus>(
+      ServiceStatusNotifier.new,
+    );
