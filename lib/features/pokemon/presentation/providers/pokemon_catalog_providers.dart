@@ -1,10 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/entities/pokemon.dart';
 import '../../domain/entities/pokemon_filter.dart';
 import '../../domain/usecases/watch_filtered_pokemon.dart';
 import '../../pokemon_dependencies.dart';
-import 'dart:async';
 
 class PokemonFilterNotifier extends Notifier<PokemonFilter> {
   /// Si el usuario cambió algo antes de que termine de leerse lo guardado,

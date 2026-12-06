@@ -2,9 +2,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:proyecto_final_flutter_desarrollo_mobile/features/pokemon/domain/entities/pokemon.dart';
 import 'package:proyecto_final_flutter_desarrollo_mobile/features/pokemon/domain/entities/pokemon_filter.dart';
 import 'package:proyecto_final_flutter_desarrollo_mobile/features/pokemon/domain/filter/pokemon_filter_rules.dart';
+
 void main() {
   final pokemon = [
-    const Pokemon(id: 1, dexNumber: 1, name: 'bulbasaur', types: ['grass', 'poison']),
+    const Pokemon(
+      id: 1,
+      dexNumber: 1,
+      name: 'bulbasaur',
+      types: ['grass', 'poison'],
+    ),
     const Pokemon(id: 4, dexNumber: 4, name: 'charmander', types: ['fire']),
     const Pokemon(id: 152, dexNumber: 152, name: 'chikorita', types: ['grass']),
     const Pokemon(id: 7, dexNumber: 7, name: 'squirtle', types: ['water']),
@@ -78,17 +84,11 @@ void main() {
         ),
         3,
       );
-      expect(
-        activeFilterCount(const PokemonFilter(sort: PokemonSort.name)),
-        1,
-      );
+      expect(activeFilterCount(const PokemonFilter(sort: PokemonSort.name)), 1);
     });
 
     test('no cuenta el texto de búsqueda', () {
-      expect(
-        activeFilterCount(const PokemonFilter(nameQuery: 'pika')),
-        0,
-      );
+      expect(activeFilterCount(const PokemonFilter(nameQuery: 'pika')), 0);
     });
   });
 }

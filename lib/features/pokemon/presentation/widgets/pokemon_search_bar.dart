@@ -3,10 +3,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../domain/filter/pokemon_filter_rules.dart';
 import '../providers/pokemon_catalog_providers.dart';
+import 'pokemon_filter_sheet.dart';
 
-/// Campo de búsqueda por nombre. Espera 400 ms sin escribir antes de
-/// consultar la base local (RF-CAT-03).
+/// Campo de búsqueda por nombre con botón de filtros integrado. Espera 400 ms
+/// sin escribir antes de consultar la base local (RF-CAT-03).
 class PokemonSearchBar extends ConsumerStatefulWidget {
   const PokemonSearchBar({super.key});
 
@@ -42,6 +44,9 @@ class _PokemonSearchBarState extends ConsumerState<PokemonSearchBar> {
 
   @override
   Widget build(BuildContext context) {
+    final activeFilters = activeFilterCount(ref.watch(pokemonFilterProvider));
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
       child: TextField(
@@ -50,17 +55,36 @@ class _PokemonSearchBarState extends ConsumerState<PokemonSearchBar> {
         textInputAction: TextInputAction.search,
         decoration: InputDecoration(
           hintText: 'Buscar por nombre',
+          filled: true,
+          fillColor: colorScheme.surfaceContainer,
           prefixIcon: const Icon(Icons.search),
-          border: const OutlineInputBorder(),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(10),
+            borderSide: BorderSide(color: colorScheme.outline),
+          ),
           suffixIcon: ValueListenableBuilder<TextEditingValue>(
             valueListenable: _controller,
-            builder: (context, value, _) => value.text.isEmpty
-                ? const SizedBox.shrink()
-                : IconButton(
+            builder: (context, value, _) => Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (value.text.isNotEmpty)
+                  IconButton(
                     icon: const Icon(Icons.clear),
                     tooltip: 'Limpiar búsqueda',
                     onPressed: _clear,
                   ),
+                IconButton(
+                  tooltip: 'Filtros',
+                  onPressed: () => showPokemonFilterSheet(context),
+                  icon: Badge(
+                    isLabelVisible: activeFilters > 0,
+                    label: Text('$activeFilters'),
+                    child: const Icon(Icons.filter_list),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

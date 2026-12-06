@@ -10,6 +10,9 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  intl: any
 
   cupertino_icons: ^1.0.8
 
@@ -28,6 +31,7 @@ dependencies:
 
   # Imágenes de red con caché en disco: se ven también sin conexión.
   cached_network_image: ^4.0.3
+  shared_preferences: ^2.5.6
 
 dev_dependencies:
   flutter_test:
@@ -44,3 +48,4 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  generate: true
