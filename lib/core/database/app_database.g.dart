@@ -2470,12 +2470,22 @@ class $EvolutionTableTable extends EvolutionTable
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _itemMeta = const VerificationMeta('item');
+  @override
+  late final GeneratedColumn<String> item = GeneratedColumn<String>(
+    'item',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     fromPokemonId,
     toPokemonId,
     trigger,
     minLevel,
+    item,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2525,6 +2535,12 @@ class $EvolutionTableTable extends EvolutionTable
         minLevel.isAcceptableOrUnknown(data['min_level']!, _minLevelMeta),
       );
     }
+    if (data.containsKey('item')) {
+      context.handle(
+        _itemMeta,
+        item.isAcceptableOrUnknown(data['item']!, _itemMeta),
+      );
+    }
     return context;
   }
 
@@ -2550,6 +2566,10 @@ class $EvolutionTableTable extends EvolutionTable
         DriftSqlType.int,
         data['${effectivePrefix}min_level'],
       ),
+      item: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}item'],
+      ),
     );
   }
 
@@ -2564,11 +2584,16 @@ class EvolutionRow extends DataClass implements Insertable<EvolutionRow> {
   final int toPokemonId;
   final String trigger;
   final int? minLevel;
+
+  /// Objeto que provoca la evolución (`fire-stone`...). Agregada en el esquema
+  /// v3.
+  final String? item;
   const EvolutionRow({
     required this.fromPokemonId,
     required this.toPokemonId,
     required this.trigger,
     this.minLevel,
+    this.item,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2578,6 +2603,9 @@ class EvolutionRow extends DataClass implements Insertable<EvolutionRow> {
     map['trigger'] = Variable<String>(trigger);
     if (!nullToAbsent || minLevel != null) {
       map['min_level'] = Variable<int>(minLevel);
+    }
+    if (!nullToAbsent || item != null) {
+      map['item'] = Variable<String>(item);
     }
     return map;
   }
@@ -2590,6 +2618,7 @@ class EvolutionRow extends DataClass implements Insertable<EvolutionRow> {
       minLevel: minLevel == null && nullToAbsent
           ? const Value.absent()
           : Value(minLevel),
+      item: item == null && nullToAbsent ? const Value.absent() : Value(item),
     );
   }
 
@@ -2603,6 +2632,7 @@ class EvolutionRow extends DataClass implements Insertable<EvolutionRow> {
       toPokemonId: serializer.fromJson<int>(json['toPokemonId']),
       trigger: serializer.fromJson<String>(json['trigger']),
       minLevel: serializer.fromJson<int?>(json['minLevel']),
+      item: serializer.fromJson<String?>(json['item']),
     );
   }
   @override
@@ -2613,6 +2643,7 @@ class EvolutionRow extends DataClass implements Insertable<EvolutionRow> {
       'toPokemonId': serializer.toJson<int>(toPokemonId),
       'trigger': serializer.toJson<String>(trigger),
       'minLevel': serializer.toJson<int?>(minLevel),
+      'item': serializer.toJson<String?>(item),
     };
   }
 
@@ -2621,11 +2652,13 @@ class EvolutionRow extends DataClass implements Insertable<EvolutionRow> {
     int? toPokemonId,
     String? trigger,
     Value<int?> minLevel = const Value.absent(),
+    Value<String?> item = const Value.absent(),
   }) => EvolutionRow(
     fromPokemonId: fromPokemonId ?? this.fromPokemonId,
     toPokemonId: toPokemonId ?? this.toPokemonId,
     trigger: trigger ?? this.trigger,
     minLevel: minLevel.present ? minLevel.value : this.minLevel,
+    item: item.present ? item.value : this.item,
   );
   EvolutionRow copyWithCompanion(EvolutionTableCompanion data) {
     return EvolutionRow(
@@ -2637,6 +2670,7 @@ class EvolutionRow extends DataClass implements Insertable<EvolutionRow> {
           : this.toPokemonId,
       trigger: data.trigger.present ? data.trigger.value : this.trigger,
       minLevel: data.minLevel.present ? data.minLevel.value : this.minLevel,
+      item: data.item.present ? data.item.value : this.item,
     );
   }
 
@@ -2646,14 +2680,15 @@ class EvolutionRow extends DataClass implements Insertable<EvolutionRow> {
           ..write('fromPokemonId: $fromPokemonId, ')
           ..write('toPokemonId: $toPokemonId, ')
           ..write('trigger: $trigger, ')
-          ..write('minLevel: $minLevel')
+          ..write('minLevel: $minLevel, ')
+          ..write('item: $item')
           ..write(')'))
         .toString();
   }
 
   @override
   int get hashCode =>
-      Object.hash(fromPokemonId, toPokemonId, trigger, minLevel);
+      Object.hash(fromPokemonId, toPokemonId, trigger, minLevel, item);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2661,7 +2696,8 @@ class EvolutionRow extends DataClass implements Insertable<EvolutionRow> {
           other.fromPokemonId == this.fromPokemonId &&
           other.toPokemonId == this.toPokemonId &&
           other.trigger == this.trigger &&
-          other.minLevel == this.minLevel);
+          other.minLevel == this.minLevel &&
+          other.item == this.item);
 }
 
 class EvolutionTableCompanion extends UpdateCompanion<EvolutionRow> {
@@ -2669,12 +2705,14 @@ class EvolutionTableCompanion extends UpdateCompanion<EvolutionRow> {
   final Value<int> toPokemonId;
   final Value<String> trigger;
   final Value<int?> minLevel;
+  final Value<String?> item;
   final Value<int> rowid;
   const EvolutionTableCompanion({
     this.fromPokemonId = const Value.absent(),
     this.toPokemonId = const Value.absent(),
     this.trigger = const Value.absent(),
     this.minLevel = const Value.absent(),
+    this.item = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   EvolutionTableCompanion.insert({
@@ -2682,6 +2720,7 @@ class EvolutionTableCompanion extends UpdateCompanion<EvolutionRow> {
     required int toPokemonId,
     required String trigger,
     this.minLevel = const Value.absent(),
+    this.item = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : fromPokemonId = Value(fromPokemonId),
        toPokemonId = Value(toPokemonId),
@@ -2691,6 +2730,7 @@ class EvolutionTableCompanion extends UpdateCompanion<EvolutionRow> {
     Expression<int>? toPokemonId,
     Expression<String>? trigger,
     Expression<int>? minLevel,
+    Expression<String>? item,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -2698,6 +2738,7 @@ class EvolutionTableCompanion extends UpdateCompanion<EvolutionRow> {
       if (toPokemonId != null) 'to_pokemon_id': toPokemonId,
       if (trigger != null) 'trigger': trigger,
       if (minLevel != null) 'min_level': minLevel,
+      if (item != null) 'item': item,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2707,6 +2748,7 @@ class EvolutionTableCompanion extends UpdateCompanion<EvolutionRow> {
     Value<int>? toPokemonId,
     Value<String>? trigger,
     Value<int?>? minLevel,
+    Value<String?>? item,
     Value<int>? rowid,
   }) {
     return EvolutionTableCompanion(
@@ -2714,6 +2756,7 @@ class EvolutionTableCompanion extends UpdateCompanion<EvolutionRow> {
       toPokemonId: toPokemonId ?? this.toPokemonId,
       trigger: trigger ?? this.trigger,
       minLevel: minLevel ?? this.minLevel,
+      item: item ?? this.item,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2733,6 +2776,9 @@ class EvolutionTableCompanion extends UpdateCompanion<EvolutionRow> {
     if (minLevel.present) {
       map['min_level'] = Variable<int>(minLevel.value);
     }
+    if (item.present) {
+      map['item'] = Variable<String>(item.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -2746,6 +2792,7 @@ class EvolutionTableCompanion extends UpdateCompanion<EvolutionRow> {
           ..write('toPokemonId: $toPokemonId, ')
           ..write('trigger: $trigger, ')
           ..write('minLevel: $minLevel, ')
+          ..write('item: $item, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -2801,6 +2848,17 @@ class $FormTableTable extends FormTable
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _shinyImageUrlMeta = const VerificationMeta(
+    'shinyImageUrl',
+  );
+  @override
+  late final GeneratedColumn<String> shinyImageUrl = GeneratedColumn<String>(
+    'shiny_image_url',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _isDefaultMeta = const VerificationMeta(
     'isDefault',
   );
@@ -2822,6 +2880,7 @@ class $FormTableTable extends FormTable
     pokemonId,
     name,
     imageUrl,
+    shinyImageUrl,
     isDefault,
   ];
   @override
@@ -2861,6 +2920,15 @@ class $FormTableTable extends FormTable
         imageUrl.isAcceptableOrUnknown(data['image_url']!, _imageUrlMeta),
       );
     }
+    if (data.containsKey('shiny_image_url')) {
+      context.handle(
+        _shinyImageUrlMeta,
+        shinyImageUrl.isAcceptableOrUnknown(
+          data['shiny_image_url']!,
+          _shinyImageUrlMeta,
+        ),
+      );
+    }
     if (data.containsKey('is_default')) {
       context.handle(
         _isDefaultMeta,
@@ -2892,6 +2960,10 @@ class $FormTableTable extends FormTable
         DriftSqlType.string,
         data['${effectivePrefix}image_url'],
       ),
+      shinyImageUrl: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}shiny_image_url'],
+      ),
       isDefault: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}is_default'],
@@ -2910,12 +2982,16 @@ class FormRow extends DataClass implements Insertable<FormRow> {
   final int pokemonId;
   final String name;
   final String? imageUrl;
+
+  /// Imagen shiny (RF-DET-09). Agregada en el esquema v3.
+  final String? shinyImageUrl;
   final bool isDefault;
   const FormRow({
     required this.id,
     required this.pokemonId,
     required this.name,
     this.imageUrl,
+    this.shinyImageUrl,
     required this.isDefault,
   });
   @override
@@ -2926,6 +3002,9 @@ class FormRow extends DataClass implements Insertable<FormRow> {
     map['name'] = Variable<String>(name);
     if (!nullToAbsent || imageUrl != null) {
       map['image_url'] = Variable<String>(imageUrl);
+    }
+    if (!nullToAbsent || shinyImageUrl != null) {
+      map['shiny_image_url'] = Variable<String>(shinyImageUrl);
     }
     map['is_default'] = Variable<bool>(isDefault);
     return map;
@@ -2939,6 +3018,9 @@ class FormRow extends DataClass implements Insertable<FormRow> {
       imageUrl: imageUrl == null && nullToAbsent
           ? const Value.absent()
           : Value(imageUrl),
+      shinyImageUrl: shinyImageUrl == null && nullToAbsent
+          ? const Value.absent()
+          : Value(shinyImageUrl),
       isDefault: Value(isDefault),
     );
   }
@@ -2953,6 +3035,7 @@ class FormRow extends DataClass implements Insertable<FormRow> {
       pokemonId: serializer.fromJson<int>(json['pokemonId']),
       name: serializer.fromJson<String>(json['name']),
       imageUrl: serializer.fromJson<String?>(json['imageUrl']),
+      shinyImageUrl: serializer.fromJson<String?>(json['shinyImageUrl']),
       isDefault: serializer.fromJson<bool>(json['isDefault']),
     );
   }
@@ -2964,6 +3047,7 @@ class FormRow extends DataClass implements Insertable<FormRow> {
       'pokemonId': serializer.toJson<int>(pokemonId),
       'name': serializer.toJson<String>(name),
       'imageUrl': serializer.toJson<String?>(imageUrl),
+      'shinyImageUrl': serializer.toJson<String?>(shinyImageUrl),
       'isDefault': serializer.toJson<bool>(isDefault),
     };
   }
@@ -2973,12 +3057,16 @@ class FormRow extends DataClass implements Insertable<FormRow> {
     int? pokemonId,
     String? name,
     Value<String?> imageUrl = const Value.absent(),
+    Value<String?> shinyImageUrl = const Value.absent(),
     bool? isDefault,
   }) => FormRow(
     id: id ?? this.id,
     pokemonId: pokemonId ?? this.pokemonId,
     name: name ?? this.name,
     imageUrl: imageUrl.present ? imageUrl.value : this.imageUrl,
+    shinyImageUrl: shinyImageUrl.present
+        ? shinyImageUrl.value
+        : this.shinyImageUrl,
     isDefault: isDefault ?? this.isDefault,
   );
   FormRow copyWithCompanion(FormTableCompanion data) {
@@ -2987,6 +3075,9 @@ class FormRow extends DataClass implements Insertable<FormRow> {
       pokemonId: data.pokemonId.present ? data.pokemonId.value : this.pokemonId,
       name: data.name.present ? data.name.value : this.name,
       imageUrl: data.imageUrl.present ? data.imageUrl.value : this.imageUrl,
+      shinyImageUrl: data.shinyImageUrl.present
+          ? data.shinyImageUrl.value
+          : this.shinyImageUrl,
       isDefault: data.isDefault.present ? data.isDefault.value : this.isDefault,
     );
   }
@@ -2998,13 +3089,15 @@ class FormRow extends DataClass implements Insertable<FormRow> {
           ..write('pokemonId: $pokemonId, ')
           ..write('name: $name, ')
           ..write('imageUrl: $imageUrl, ')
+          ..write('shinyImageUrl: $shinyImageUrl, ')
           ..write('isDefault: $isDefault')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, pokemonId, name, imageUrl, isDefault);
+  int get hashCode =>
+      Object.hash(id, pokemonId, name, imageUrl, shinyImageUrl, isDefault);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -3013,6 +3106,7 @@ class FormRow extends DataClass implements Insertable<FormRow> {
           other.pokemonId == this.pokemonId &&
           other.name == this.name &&
           other.imageUrl == this.imageUrl &&
+          other.shinyImageUrl == this.shinyImageUrl &&
           other.isDefault == this.isDefault);
 }
 
@@ -3021,12 +3115,14 @@ class FormTableCompanion extends UpdateCompanion<FormRow> {
   final Value<int> pokemonId;
   final Value<String> name;
   final Value<String?> imageUrl;
+  final Value<String?> shinyImageUrl;
   final Value<bool> isDefault;
   const FormTableCompanion({
     this.id = const Value.absent(),
     this.pokemonId = const Value.absent(),
     this.name = const Value.absent(),
     this.imageUrl = const Value.absent(),
+    this.shinyImageUrl = const Value.absent(),
     this.isDefault = const Value.absent(),
   });
   FormTableCompanion.insert({
@@ -3034,6 +3130,7 @@ class FormTableCompanion extends UpdateCompanion<FormRow> {
     required int pokemonId,
     required String name,
     this.imageUrl = const Value.absent(),
+    this.shinyImageUrl = const Value.absent(),
     this.isDefault = const Value.absent(),
   }) : pokemonId = Value(pokemonId),
        name = Value(name);
@@ -3042,6 +3139,7 @@ class FormTableCompanion extends UpdateCompanion<FormRow> {
     Expression<int>? pokemonId,
     Expression<String>? name,
     Expression<String>? imageUrl,
+    Expression<String>? shinyImageUrl,
     Expression<bool>? isDefault,
   }) {
     return RawValuesInsertable({
@@ -3049,6 +3147,7 @@ class FormTableCompanion extends UpdateCompanion<FormRow> {
       if (pokemonId != null) 'pokemon_id': pokemonId,
       if (name != null) 'name': name,
       if (imageUrl != null) 'image_url': imageUrl,
+      if (shinyImageUrl != null) 'shiny_image_url': shinyImageUrl,
       if (isDefault != null) 'is_default': isDefault,
     });
   }
@@ -3058,6 +3157,7 @@ class FormTableCompanion extends UpdateCompanion<FormRow> {
     Value<int>? pokemonId,
     Value<String>? name,
     Value<String?>? imageUrl,
+    Value<String?>? shinyImageUrl,
     Value<bool>? isDefault,
   }) {
     return FormTableCompanion(
@@ -3065,6 +3165,7 @@ class FormTableCompanion extends UpdateCompanion<FormRow> {
       pokemonId: pokemonId ?? this.pokemonId,
       name: name ?? this.name,
       imageUrl: imageUrl ?? this.imageUrl,
+      shinyImageUrl: shinyImageUrl ?? this.shinyImageUrl,
       isDefault: isDefault ?? this.isDefault,
     );
   }
@@ -3084,6 +3185,9 @@ class FormTableCompanion extends UpdateCompanion<FormRow> {
     if (imageUrl.present) {
       map['image_url'] = Variable<String>(imageUrl.value);
     }
+    if (shinyImageUrl.present) {
+      map['shiny_image_url'] = Variable<String>(shinyImageUrl.value);
+    }
     if (isDefault.present) {
       map['is_default'] = Variable<bool>(isDefault.value);
     }
@@ -3097,6 +3201,7 @@ class FormTableCompanion extends UpdateCompanion<FormRow> {
           ..write('pokemonId: $pokemonId, ')
           ..write('name: $name, ')
           ..write('imageUrl: $imageUrl, ')
+          ..write('shinyImageUrl: $shinyImageUrl, ')
           ..write('isDefault: $isDefault')
           ..write(')'))
         .toString();
@@ -9322,6 +9427,7 @@ typedef $$EvolutionTableTableCreateCompanionBuilder =
       required int toPokemonId,
       required String trigger,
       Value<int?> minLevel,
+      Value<String?> item,
       Value<int> rowid,
     });
 typedef $$EvolutionTableTableUpdateCompanionBuilder =
@@ -9330,6 +9436,7 @@ typedef $$EvolutionTableTableUpdateCompanionBuilder =
       Value<int> toPokemonId,
       Value<String> trigger,
       Value<int?> minLevel,
+      Value<String?> item,
       Value<int> rowid,
     });
 
@@ -9394,6 +9501,11 @@ class $$EvolutionTableTableFilterComposer
 
   ColumnFilters<int> get minLevel => $composableBuilder(
     column: $table.minLevel,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get item => $composableBuilder(
+    column: $table.item,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -9463,6 +9575,11 @@ class $$EvolutionTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get item => $composableBuilder(
+    column: $table.item,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$PokemonTableTableOrderingComposer get fromPokemonId {
     final $$PokemonTableTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -9524,6 +9641,9 @@ class $$EvolutionTableTableAnnotationComposer
 
   GeneratedColumn<int> get minLevel =>
       $composableBuilder(column: $table.minLevel, builder: (column) => column);
+
+  GeneratedColumn<String> get item =>
+      $composableBuilder(column: $table.item, builder: (column) => column);
 
   $$PokemonTableTableAnnotationComposer get fromPokemonId {
     final $$PokemonTableTableAnnotationComposer composer = $composerBuilder(
@@ -9606,12 +9726,14 @@ class $$EvolutionTableTableTableManager
                 Value<int> toPokemonId = const Value.absent(),
                 Value<String> trigger = const Value.absent(),
                 Value<int?> minLevel = const Value.absent(),
+                Value<String?> item = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => EvolutionTableCompanion(
                 fromPokemonId: fromPokemonId,
                 toPokemonId: toPokemonId,
                 trigger: trigger,
                 minLevel: minLevel,
+                item: item,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -9620,12 +9742,14 @@ class $$EvolutionTableTableTableManager
                 required int toPokemonId,
                 required String trigger,
                 Value<int?> minLevel = const Value.absent(),
+                Value<String?> item = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => EvolutionTableCompanion.insert(
                 fromPokemonId: fromPokemonId,
                 toPokemonId: toPokemonId,
                 trigger: trigger,
                 minLevel: minLevel,
+                item: item,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -9719,6 +9843,7 @@ typedef $$FormTableTableCreateCompanionBuilder =
       required int pokemonId,
       required String name,
       Value<String?> imageUrl,
+      Value<String?> shinyImageUrl,
       Value<bool> isDefault,
     });
 typedef $$FormTableTableUpdateCompanionBuilder =
@@ -9727,6 +9852,7 @@ typedef $$FormTableTableUpdateCompanionBuilder =
       Value<int> pokemonId,
       Value<String> name,
       Value<String?> imageUrl,
+      Value<String?> shinyImageUrl,
       Value<bool> isDefault,
     });
 
@@ -9791,6 +9917,11 @@ class $$FormTableTableFilterComposer
 
   ColumnFilters<String> get imageUrl => $composableBuilder(
     column: $table.imageUrl,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get shinyImageUrl => $composableBuilder(
+    column: $table.shinyImageUrl,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -9872,6 +10003,11 @@ class $$FormTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get shinyImageUrl => $composableBuilder(
+    column: $table.shinyImageUrl,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get isDefault => $composableBuilder(
     column: $table.isDefault,
     builder: (column) => ColumnOrderings(column),
@@ -9918,6 +10054,11 @@ class $$FormTableTableAnnotationComposer
 
   GeneratedColumn<String> get imageUrl =>
       $composableBuilder(column: $table.imageUrl, builder: (column) => column);
+
+  GeneratedColumn<String> get shinyImageUrl => $composableBuilder(
+    column: $table.shinyImageUrl,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<bool> get isDefault =>
       $composableBuilder(column: $table.isDefault, builder: (column) => column);
@@ -10003,12 +10144,14 @@ class $$FormTableTableTableManager
                 Value<int> pokemonId = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<String?> imageUrl = const Value.absent(),
+                Value<String?> shinyImageUrl = const Value.absent(),
                 Value<bool> isDefault = const Value.absent(),
               }) => FormTableCompanion(
                 id: id,
                 pokemonId: pokemonId,
                 name: name,
                 imageUrl: imageUrl,
+                shinyImageUrl: shinyImageUrl,
                 isDefault: isDefault,
               ),
           createCompanionCallback:
@@ -10017,12 +10160,14 @@ class $$FormTableTableTableManager
                 required int pokemonId,
                 required String name,
                 Value<String?> imageUrl = const Value.absent(),
+                Value<String?> shinyImageUrl = const Value.absent(),
                 Value<bool> isDefault = const Value.absent(),
               }) => FormTableCompanion.insert(
                 id: id,
                 pokemonId: pokemonId,
                 name: name,
                 imageUrl: imageUrl,
+                shinyImageUrl: shinyImageUrl,
                 isDefault: isDefault,
               ),
           withReferenceMapper: (p0) => p0

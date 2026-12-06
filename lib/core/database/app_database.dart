@@ -52,13 +52,23 @@ class AppDatabase extends _$AppDatabase {
   factory AppDatabase.open() => AppDatabase(driftDatabase(name: 'pokedex'));
 
   /// Versión del esquema. Debe aumentar cada vez que cambien las tablas.
+  ///
+  /// - v2: tablas de detalle, tipos normalizados y trivia.
+  /// - v3: imagen shiny de las formas y objeto de las evoluciones.
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) => m.createAll(),
     onUpgrade: (m, from, to) async {
+      // v2 → v3: solo columnas nuevas, así que no se pierde ningún dato.
+      // Desde v1 no hace falta: el bloque siguiente ya crea las tablas con
+      // todas sus columnas actuales.
+      if (from == 2) {
+        await m.addColumn(formTable, formTable.shinyImageUrl);
+        await m.addColumn(evolutionTable, evolutionTable.item);
+      }
       if (from < 2) {
         /// Se recontruye la pokeapi desde cero y la sincronizacion tambien.
         await m.deleteTable('pokemon_table');

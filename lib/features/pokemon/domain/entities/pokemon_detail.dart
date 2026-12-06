@@ -1,5 +1,6 @@
 import 'pokemon.dart';
 
+/// Todo lo que muestra la pantalla de detalle de un Pokémon.
 class PokemonDetail {
   const PokemonDetail({
     required this.pokemon,
@@ -12,19 +13,38 @@ class PokemonDetail {
     required this.moves,
     required this.forms,
     required this.typeMatchups,
+    this.shinyImageUrl,
+    this.updatedAt,
   });
 
   final Pokemon pokemon;
   final double heightM;
   final double weightKg;
   final List<String> eggGroups;
+
+  /// En el orden de PokeAPI: hp, attack, defense, special-attack,
+  /// special-defense, speed.
   final List<PokemonStat> stats;
   final List<PokemonAbility> abilities;
+
+  /// Toda la cadena evolutiva a la que pertenece el Pokémon, incluidas las
+  /// ramas (Eevee tiene ocho). Vacía si no evoluciona.
   final List<PokemonEvolution> evolutions;
   final List<PokemonMove> moves;
+
+  /// Variantes de la especie (formas regionales, megaevoluciones...). La
+  /// forma por defecto está incluida, con `isDefault` en `true`.
   final List<PokemonForm> forms;
 
+  /// Tipo atacante → multiplicador de daño que recibe este Pokémon. Incluye
+  /// los 18 tipos; los que valen 1 no son ni debilidad ni resistencia.
   final Map<String, double> typeMatchups;
+
+  /// Imagen shiny (RF-DET-09); `null` si PokeAPI no tiene.
+  final String? shinyImageUrl;
+
+  /// Cuándo se descargó este detalle por última vez (vigencia, P-06).
+  final DateTime? updatedAt;
 
   int get baseTotal => stats.fold(0, (sum, stat) => sum + stat.baseValue);
 }
@@ -44,6 +64,8 @@ class PokemonAbility {
   });
   final String name;
   final bool isHidden;
+
+  /// Efecto resumido, de 160 caracteres como máximo (RF-DET-03).
   final String? effectSummary;
 }
 
@@ -53,11 +75,22 @@ class PokemonEvolution {
     required this.toId,
     required this.trigger,
     this.minLevel,
+    this.fromName,
+    this.toName,
+    this.item,
   });
   final int fromId;
   final int toId;
-  final String trigger; // level-up, use-item, trade, happiness, time-of-day...
+
+  /// Disparador principal: level-up, use-item, trade, happiness, time-of-day
+  /// u otro nombre de PokeAPI.
+  final String trigger;
   final int? minLevel;
+  final String? fromName;
+  final String? toName;
+
+  /// Objeto necesario (`fire-stone`...), si el disparador es un objeto.
+  final String? item;
 }
 
 class PokemonMove {
@@ -70,6 +103,9 @@ class PokemonMove {
   final String name;
   final String versionGroup;
   final String learnMethod; // level-up, machine, tutor, egg
+
+  /// Nivel en que lo aprende por `level-up` (0 = al evolucionar); `null` con
+  /// los demás métodos.
   final int? levelLearned;
 }
 
@@ -79,9 +115,11 @@ class PokemonForm {
     required this.types,
     this.imageUrl,
     this.isDefault = false,
+    this.shinyImageUrl,
   });
   final String name; // charizard-mega-x, raichu-alola...
   final List<String> types;
   final String? imageUrl;
   final bool isDefault;
+  final String? shinyImageUrl;
 }
