@@ -1,0 +1,268 @@
+import 'dart:async';
+import 'dart:math';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../domain/entities/pokemon.dart';
+import '../../domain/entities/pokemon_filter.dart';
+import '../../domain/entities/trivia.dart';
+import '../../domain/trivia/trivia_game.dart';
+import '../../domain/trivia/trivia_scoring.dart';
+import '../../pokemon_dependencies.dart';
+
+/// Generador aleatorio. En pruebas se reemplaza por uno con semilla fija.
+final triviaRandomProvider = Provider<Random>((ref) => Random());
+
+const int triviaQuestionCount = 10;
+
+/// Pausa para mostrar la respuesta antes de pasar a la siguiente pregunta.
+const Duration triviaFeedbackDelay = Duration(milliseconds: 1500);
+
+enum TriviaPhase { idle, insufficient, playing, finished }
+
+class TriviaState {
+  const TriviaState({
+    this.phase = TriviaPhase.idle,
+    this.question,
+    this.questionNumber = 0,
+    this.totalQuestions = triviaQuestionCount,
+    this.score = 0,
+    this.correctAnswers = 0,
+    this.secondsLeft = 0,
+    this.selected,
+    this.wasCorrect,
+    this.localCount = 0,
+    this.unlocked = const [],
+    this.saveFailed = false,
+  });
+
+  final TriviaPhase phase;
+  final TriviaQuestion? question;
+
+  /// Número de la pregunta actual, empezando en 1.
+  final int questionNumber;
+  final int totalQuestions;
+  final int score;
+  final int correctAnswers;
+  final int secondsLeft;
+
+  /// Opción que eligió el jugador. `null` si se acabó el tiempo.
+  final Pokemon? selected;
+
+  /// `null` mientras la pregunta no está respondida.
+  final bool? wasCorrect;
+
+  /// Pokémon guardados, para el mensaje de mínimo (RF-TRV-05).
+  final int localCount;
+  final List<AchievementKind> unlocked;
+  final bool saveFailed;
+
+  bool get isAnswered => wasCorrect != null;
+
+  TriviaState copyWith({
+    TriviaPhase? phase,
+    TriviaQuestion? question,
+    int? questionNumber,
+    int? score,
+    int? correctAnswers,
+    int? secondsLeft,
+    Pokemon? selected,
+    bool? wasCorrect,
+    bool clearAnswer = false,
+    int? localCount,
+    List<AchievementKind>? unlocked,
+    bool? saveFailed,
+  }) {
+    return TriviaState(
+      phase: phase ?? this.phase,
+      question: question ?? this.question,
+      questionNumber: questionNumber ?? this.questionNumber,
+      totalQuestions: totalQuestions,
+      score: score ?? this.score,
+      correctAnswers: correctAnswers ?? this.correctAnswers,
+      secondsLeft: secondsLeft ?? this.secondsLeft,
+      selected: clearAnswer ? null : (selected ?? this.selected),
+      wasCorrect: clearAnswer ? null : (wasCorrect ?? this.wasCorrect),
+      localCount: localCount ?? this.localCount,
+      unlocked: unlocked ?? this.unlocked,
+      saveFailed: saveFailed ?? this.saveFailed,
+    );
+  }
+}
+
+/// Controla una partida: preguntas, temporizador y guardado al terminar.
+///
+/// `TriviaGame` tiene las reglas (puntos, aciertos, racha). Este notifier solo
+/// coordina el tiempo y el estado que ve la pantalla.
+class TriviaNotifier extends Notifier<TriviaState> {
+  TriviaGame? _game;
+  Timer? _ticker;
+  Timer? _next;
+  final Stopwatch _clock = Stopwatch();
+
+  @override
+  TriviaState build() {
+    ref.onDispose(_cancelTimers);
+    return const TriviaState();
+  }
+
+  /// Empieza una partida nueva con los Pokémon guardados.
+  Future<void> start() async {
+    _cancelTimers();
+    final pokemon = await ref
+        .read(pokemonRepositoryProvider)
+        .watchPokemon(const PokemonFilter())
+        .first;
+
+    final game = TriviaGame.start(
+      pokemon: pokemon,
+      questionCount: triviaQuestionCount,
+      random: ref.read(triviaRandomProvider),
+    );
+
+    if (game == null) {
+      state = TriviaState(
+        phase: TriviaPhase.insufficient,
+        localCount: pokemon.length,
+      );
+      return;
+    }
+
+    _game = game;
+    _showQuestion();
+  }
+
+  /// El jugador elige una opción. Se ignora si ya hay respuesta o se acabó el
+  /// tiempo.
+  void answer(Pokemon choice) {
+    final game = _game;
+    if (game == null ||
+        state.phase != TriviaPhase.playing ||
+        state.isAnswered) {
+      return;
+    }
+
+    _ticker?.cancel();
+    _clock.stop();
+
+    final correct = choice.id == game.current.answer.id;
+    game.answer(choice: choice, elapsed: _clock.elapsed);
+
+    state = state.copyWith(
+      selected: choice,
+      wasCorrect: correct,
+      score: game.score,
+      correctAnswers: game.correctAnswers,
+    );
+    _scheduleNext();
+  }
+
+  void _showQuestion() {
+    final game = _game!;
+    _ticker?.cancel();
+    _clock
+      ..reset()
+      ..start();
+
+    state = state.copyWith(
+      phase: TriviaPhase.playing,
+      question: game.current,
+      questionNumber: game.index + 1,
+      score: game.score,
+      correctAnswers: game.correctAnswers,
+      secondsLeft: TriviaScoring.timePerQuestion.inSeconds,
+      clearAnswer: true,
+    );
+
+    _ticker = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
+  }
+
+  void _tick() {
+    if (state.isAnswered) return;
+    final left = state.secondsLeft - 1;
+    if (left <= 0) {
+      _onTimeout();
+    } else {
+      state = state.copyWith(secondsLeft: left);
+    }
+  }
+
+  void _onTimeout() {
+    _ticker?.cancel();
+    _clock.stop();
+    _game!.timeout();
+    state = state.copyWith(wasCorrect: false, secondsLeft: 0);
+    _scheduleNext();
+  }
+
+  void _scheduleNext() {
+    _next?.cancel();
+    _next = Timer(triviaFeedbackDelay, () {
+      if (_game!.isFinished) {
+        unawaited(_finish());
+      } else {
+        _showQuestion();
+      }
+    });
+  }
+
+  Future<void> _finish() async {
+    final game = _game!;
+    _cancelTimers();
+
+    // Se muestra el resultado de inmediato; el guardado va aparte.
+    state = state.copyWith(phase: TriviaPhase.finished);
+
+    var saveFailed = false;
+    var unlocked = <AchievementKind>[];
+
+    try {
+      final repository = ref.read(triviaRepositoryProvider);
+
+      // Sin un contador directo de partidas, se cuenta el historial completo.
+      final previous = await repository.watchRanking(limit: 1 << 30).first;
+      final alreadyUnlocked = (await repository.watchAchievements().first)
+          .map((achievement) => achievement.kind)
+          .toSet();
+
+      final kinds = TriviaScoring.achievementsFor(
+        correctAnswers: game.correctAnswers,
+        totalQuestions: game.totalQuestions,
+        longestStreak: game.longestStreak,
+        gamesPlayed: previous.length + 1,
+      ).where((kind) => !alreadyUnlocked.contains(kind)).toList();
+
+      await repository.saveResult(
+        TriviaResult(
+          score: game.score,
+          correctAnswers: game.correctAnswers,
+          totalQuestions: game.totalQuestions,
+          playedAt: DateTime.now(),
+        ),
+      );
+      for (final kind in kinds) {
+        await repository.unlock(kind);
+      }
+      unlocked = kinds;
+    } catch (_) {
+      saveFailed = true;
+    }
+
+    state = state.copyWith(unlocked: unlocked, saveFailed: saveFailed);
+  }
+
+  void _cancelTimers() {
+    _ticker?.cancel();
+    _next?.cancel();
+    _clock.stop();
+  }
+}
+
+final triviaProvider = NotifierProvider<TriviaNotifier, TriviaState>(
+  TriviaNotifier.new,
+);
+
+/// Historial de partidas, del más reciente al más antiguo.
+final triviaRankingProvider = StreamProvider<List<TriviaResult>>((ref) {
+  return ref.watch(triviaRepositoryProvider).watchRanking();
+});

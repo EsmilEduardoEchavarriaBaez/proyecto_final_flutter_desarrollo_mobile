@@ -8,6 +8,7 @@ class Pokemon {
     required this.name,
     required this.types,
     this.imageUrl,
+    this.baseTotal = 0,
   });
 
   /// Identificador en PokeAPI.
@@ -24,4 +25,8 @@ class Pokemon {
 
   /// URL de la imagen; `null` si no tiene.
   final String? imageUrl;
+
+  /// Suma de las seis estadísticas base. Sirve para ordenar el catálogo
+  /// (RF-FIL-03). Vale 0 mientras no se hayan descargado las estadísticas.
+  final int baseTotal;
 }

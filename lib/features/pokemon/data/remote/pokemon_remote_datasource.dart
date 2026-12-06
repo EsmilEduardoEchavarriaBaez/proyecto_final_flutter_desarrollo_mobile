@@ -1,14 +1,16 @@
-import 'dart:async';
-
 import 'package:graphql/client.dart';
 
 import '../../../../core/error/failures.dart';
+import 'dto/pokemon_detail_dto.dart';
 import 'dto/pokemon_dto.dart';
+import 'pokeapi_query.dart';
 import 'pokemon_queries.dart';
 
 /// Acceso a PokeAPI por GraphQL.
 ///
-/// Es la única clase de la app que hace peticiones de red del catálogo.
+/// Es la única clase de la funcionalidad que hace peticiones de red. Cada
+/// método lanza un [Failure] si la petición falla o la respuesta no es válida
+/// (ver `runPokeApiQuery`).
 class PokemonRemoteDataSource {
   PokemonRemoteDataSource(this._client, {bool Function()? isOutageSimulated})
     : _isOutageSimulated = isOutageSimulated ?? (() => false);
@@ -19,55 +21,53 @@ class PokemonRemoteDataSource {
   final bool Function() _isOutageSimulated;
 
   /// Pide una página del catálogo: [limit] Pokémon a partir de [offset].
-  ///
-  /// Lanza un [Failure] si la petición falla.
   Future<List<PokemonDto>> fetchPage({
     required int limit,
     required int offset,
   }) async {
-    // API caída simulada: no se hace ninguna petición.
-    if (_isOutageSimulated()) throw const ServerFailure();
-
-    final result = await _client.query(
-      QueryOptions(
-        document: gql(pokemonPageQuery),
-        variables: {'limit': limit, 'offset': offset},
-        // Sin caché de la librería: lo descargado se guarda en la base local.
-        fetchPolicy: FetchPolicy.noCache,
-      ),
+    const label = 'PokemonPage';
+    final data = await runPokeApiQuery(
+      _client,
+      document: pokemonPageQuery,
+      label: label,
+      variables: {'limit': limit, 'offset': offset},
+      isOutageSimulated: _isOutageSimulated,
     );
-
-    final exception = result.exception;
-    if (exception != null) throw _toFailure(exception);
-
-    final rows = result.data?['pokemon'] as List<dynamic>? ?? [];
-    return rows
-        .map((row) => PokemonDto.fromJson(row as Map<String, dynamic>))
-        .toList();
+    return parseResponse(label, () {
+      return [
+        for (final row in data['pokemon'] as List<dynamic>)
+          PokemonDto.fromJson(row as Map<String, dynamic>),
+      ];
+    });
   }
 
-  /// Traduce el error técnico de la librería GraphQL a un [Failure].
-  Failure _toFailure(OperationException exception) {
-    final linkException = exception.linkException;
+  /// Pide el detalle completo de un Pokémon. Devuelve `null` si PokeAPI no
+  /// tiene un Pokémon con ese [id].
+  Future<PokemonDetailDto?> fetchDetail(int id) async {
+    const label = 'PokemonDetail';
+    final data = await runPokeApiQuery(
+      _client,
+      document: pokemonDetailQuery,
+      label: label,
+      variables: {'id': id},
+      isOutageSimulated: _isOutageSimulated,
+    );
+    return parseResponse(label, () {
+      final rows = data['pokemon'] as List<dynamic>;
+      if (rows.isEmpty) return null;
+      return PokemonDetailDto.fromJson(rows.first as Map<String, dynamic>);
+    });
+  }
 
-    // Se agotó el tiempo de espera configurado en el cliente.
-    if (linkException?.originalException is TimeoutException) {
-      return const TimeoutFailure();
-    }
-
-    // El servidor respondió, pero con un código HTTP de error.
-    if (linkException is HttpLinkServerException) {
-      return linkException.statusCode == 429
-          ? const RateLimitFailure()
-          : const ServerFailure();
-    }
-
-    // La petición nunca llegó al servidor: no hay conexión.
-    if (linkException is ServerException) {
-      return const NetworkFailure();
-    }
-
-    // Respuesta ilegible o errores devueltos por GraphQL.
-    return const ServerFailure();
+  /// Pide la tabla de efectividad entre tipos.
+  Future<TypeChartDto> fetchTypeChart() async {
+    const label = 'TypeChart';
+    final data = await runPokeApiQuery(
+      _client,
+      document: typeChartQuery,
+      label: label,
+      isOutageSimulated: _isOutageSimulated,
+    );
+    return parseResponse(label, () => TypeChartDto.fromJson(data));
   }
 }

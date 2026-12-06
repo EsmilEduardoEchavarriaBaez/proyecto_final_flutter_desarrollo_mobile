@@ -1,0 +1,582 @@
+{
+ "data": {
+  "pokemon": [
+   {
+    "id": 133,
+    "name": "eevee",
+    "height": 3,
+    "weight": 65,
+    "pokemon_species_id": 133,
+    "pokemontypes": [
+     {
+      "slot": 1,
+      "type": {
+       "id": 1,
+       "name": "normal"
+      }
+     }
+    ],
+    "pokemonstats": [
+     {
+      "base_stat": 55,
+      "stat": {
+       "name": "hp"
+      }
+     },
+     {
+      "base_stat": 55,
+      "stat": {
+       "name": "attack"
+      }
+     },
+     {
+      "base_stat": 50,
+      "stat": {
+       "name": "defense"
+      }
+     },
+     {
+      "base_stat": 45,
+      "stat": {
+       "name": "special-attack"
+      }
+     },
+     {
+      "base_stat": 65,
+      "stat": {
+       "name": "special-defense"
+      }
+     },
+     {
+      "base_stat": 55,
+      "stat": {
+       "name": "speed"
+      }
+     }
+    ],
+    "pokemonsprites": [
+     {
+      "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/133.png",
+      "artworkShiny": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/133.png",
+      "front": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/133.png",
+      "frontShiny": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/shiny/133.png"
+     }
+    ],
+    "pokemonabilities": [
+     {
+      "slot": 1,
+      "is_hidden": false,
+      "ability": {
+       "id": 50,
+       "name": "run-away",
+       "abilityeffecttexts": [
+        {
+         "short_effect": "Ensures success fleeing from wild battles."
+        }
+       ],
+       "abilityflavortexts": [
+        {
+         "flavor_text": "Puede escapar de cualquier Pokémon salvaje."
+        }
+       ]
+      }
+     },
+     {
+      "slot": 2,
+      "is_hidden": false,
+      "ability": {
+       "id": 91,
+       "name": "adaptability",
+       "abilityeffecttexts": [
+        {
+         "short_effect": "Increases the same-type attack bonus from 1.5× to 2×."
+        }
+       ],
+       "abilityflavortexts": [
+        {
+         "flavor_text": "Potencia aún más los movimientos cuyo tipo coincida con el suyo."
+        }
+       ]
+      }
+     },
+     {
+      "slot": 3,
+      "is_hidden": true,
+      "ability": {
+       "id": 107,
+       "name": "anticipation",
+       "abilityeffecttexts": [
+        {
+         "short_effect": "Notifies all trainers upon entering battle if an opponent has a super-effective move, Self-Destruct, Explosion, or a one-hit KO move."
+        }
+       ],
+       "abilityflavortexts": [
+        {
+         "flavor_text": "Prevé los movimientos peligrosos del rival."
+        }
+       ]
+      }
+     }
+    ],
+    "pokemonmoves": [
+     {
+      "level": 0,
+      "move": {
+       "id": 164,
+       "name": "substitute"
+      },
+      "movelearnmethod": {
+       "name": "machine"
+      },
+      "versiongroup": {
+       "name": "red-blue"
+      }
+     },
+     {
+      "level": 0,
+      "move": {
+       "id": 104,
+       "name": "double-team"
+      },
+      "movelearnmethod": {
+       "name": "machine"
+      },
+      "versiongroup": {
+       "name": "red-blue"
+      }
+     },
+     {
+      "level": 0,
+      "move": {
+       "id": 115,
+       "name": "reflect"
+      },
+      "movelearnmethod": {
+       "name": "machine"
+      },
+      "versiongroup": {
+       "name": "red-blue"
+      }
+     },
+     {
+      "level": 0,
+      "move": {
+       "id": 117,
+       "name": "bide"
+      },
+      "movelearnmethod": {
+       "name": "machine"
+      },
+      "versiongroup": {
+       "name": "red-blue"
+      }
+     },
+     {
+      "level": 0,
+      "move": {
+       "id": 182,
+       "name": "protect"
+      },
+      "movelearnmethod": {
+       "name": "machine"
+      },
+      "versiongroup": {
+       "name": "scarlet-violet"
+      }
+     },
+     {
+      "level": 0,
+      "move": {
+       "id": 24,
+       "name": "double-kick"
+      },
+      "movelearnmethod": {
+       "name": "egg"
+      },
+      "versiongroup": {
+       "name": "scarlet-violet"
+      }
+     },
+     {
+      "level": 0,
+      "move": {
+       "id": 174,
+       "name": "curse"
+      },
+      "movelearnmethod": {
+       "name": "egg"
+      },
+      "versiongroup": {
+       "name": "scarlet-violet"
+      }
+     }
+    ],
+    "pokemonspecy": {
+     "pokemonegggroups": [
+      {
+       "egggroup": {
+        "id": 5,
+        "name": "ground"
+       }
+      }
+     ],
+     "evolutionchain": {
+      "pokemonspecies": [
+       {
+        "id": 133,
+        "name": "eevee",
+        "evolves_from_species_id": null,
+        "pokemonevolutions": []
+       },
+       {
+        "id": 134,
+        "name": "vaporeon",
+        "evolves_from_species_id": 133,
+        "pokemonevolutions": [
+         {
+          "min_level": null,
+          "min_happiness": null,
+          "time_of_day": "",
+          "evolutiontrigger": {
+           "name": "use-item"
+          },
+          "item": {
+           "name": "water-stone"
+          }
+         }
+        ]
+       },
+       {
+        "id": 135,
+        "name": "jolteon",
+        "evolves_from_species_id": 133,
+        "pokemonevolutions": [
+         {
+          "min_level": null,
+          "min_happiness": null,
+          "time_of_day": "",
+          "evolutiontrigger": {
+           "name": "use-item"
+          },
+          "item": {
+           "name": "thunder-stone"
+          }
+         }
+        ]
+       },
+       {
+        "id": 136,
+        "name": "flareon",
+        "evolves_from_species_id": 133,
+        "pokemonevolutions": [
+         {
+          "min_level": null,
+          "min_happiness": null,
+          "time_of_day": "",
+          "evolutiontrigger": {
+           "name": "use-item"
+          },
+          "item": {
+           "name": "fire-stone"
+          }
+         }
+        ]
+       },
+       {
+        "id": 196,
+        "name": "espeon",
+        "evolves_from_species_id": 133,
+        "pokemonevolutions": [
+         {
+          "min_level": null,
+          "min_happiness": 160,
+          "time_of_day": "day",
+          "evolutiontrigger": {
+           "name": "level-up"
+          },
+          "item": null
+         }
+        ]
+       },
+       {
+        "id": 197,
+        "name": "umbreon",
+        "evolves_from_species_id": 133,
+        "pokemonevolutions": [
+         {
+          "min_level": null,
+          "min_happiness": 160,
+          "time_of_day": "night",
+          "evolutiontrigger": {
+           "name": "level-up"
+          },
+          "item": null
+         }
+        ]
+       },
+       {
+        "id": 470,
+        "name": "leafeon",
+        "evolves_from_species_id": 133,
+        "pokemonevolutions": [
+         {
+          "min_level": null,
+          "min_happiness": null,
+          "time_of_day": "",
+          "evolutiontrigger": {
+           "name": "level-up"
+          },
+          "item": null
+         },
+         {
+          "min_level": null,
+          "min_happiness": null,
+          "time_of_day": "",
+          "evolutiontrigger": {
+           "name": "level-up"
+          },
+          "item": null
+         },
+         {
+          "min_level": null,
+          "min_happiness": null,
+          "time_of_day": "",
+          "evolutiontrigger": {
+           "name": "level-up"
+          },
+          "item": null
+         },
+         {
+          "min_level": null,
+          "min_happiness": null,
+          "time_of_day": "",
+          "evolutiontrigger": {
+           "name": "use-item"
+          },
+          "item": {
+           "name": "leaf-stone"
+          }
+         },
+         {
+          "min_level": null,
+          "min_happiness": null,
+          "time_of_day": "",
+          "evolutiontrigger": {
+           "name": "level-up"
+          },
+          "item": null
+         },
+         {
+          "min_level": null,
+          "min_happiness": null,
+          "time_of_day": "",
+          "evolutiontrigger": {
+           "name": "level-up"
+          },
+          "item": null
+         },
+         {
+          "min_level": null,
+          "min_happiness": null,
+          "time_of_day": "",
+          "evolutiontrigger": {
+           "name": "use-item"
+          },
+          "item": {
+           "name": "leaf-stone"
+          }
+         },
+         {
+          "min_level": null,
+          "min_happiness": null,
+          "time_of_day": "",
+          "evolutiontrigger": {
+           "name": "level-up"
+          },
+          "item": null
+         }
+        ]
+       },
+       {
+        "id": 471,
+        "name": "glaceon",
+        "evolves_from_species_id": 133,
+        "pokemonevolutions": [
+         {
+          "min_level": null,
+          "min_happiness": null,
+          "time_of_day": "",
+          "evolutiontrigger": {
+           "name": "level-up"
+          },
+          "item": null
+         },
+         {
+          "min_level": null,
+          "min_happiness": null,
+          "time_of_day": "",
+          "evolutiontrigger": {
+           "name": "level-up"
+          },
+          "item": null
+         },
+         {
+          "min_level": null,
+          "min_happiness": null,
+          "time_of_day": "",
+          "evolutiontrigger": {
+           "name": "level-up"
+          },
+          "item": null
+         },
+         {
+          "min_level": null,
+          "min_happiness": null,
+          "time_of_day": "",
+          "evolutiontrigger": {
+           "name": "use-item"
+          },
+          "item": {
+           "name": "ice-stone"
+          }
+         },
+         {
+          "min_level": null,
+          "min_happiness": null,
+          "time_of_day": "",
+          "evolutiontrigger": {
+           "name": "level-up"
+          },
+          "item": null
+         },
+         {
+          "min_level": null,
+          "min_happiness": null,
+          "time_of_day": "",
+          "evolutiontrigger": {
+           "name": "level-up"
+          },
+          "item": null
+         },
+         {
+          "min_level": null,
+          "min_happiness": null,
+          "time_of_day": "",
+          "evolutiontrigger": {
+           "name": "use-item"
+          },
+          "item": {
+           "name": "ice-stone"
+          }
+         },
+         {
+          "min_level": null,
+          "min_happiness": null,
+          "time_of_day": "",
+          "evolutiontrigger": {
+           "name": "level-up"
+          },
+          "item": null
+         }
+        ]
+       },
+       {
+        "id": 700,
+        "name": "sylveon",
+        "evolves_from_species_id": 133,
+        "pokemonevolutions": [
+         {
+          "min_level": null,
+          "min_happiness": null,
+          "time_of_day": "",
+          "evolutiontrigger": {
+           "name": "level-up"
+          },
+          "item": null
+         },
+         {
+          "min_level": null,
+          "min_happiness": 160,
+          "time_of_day": "",
+          "evolutiontrigger": {
+           "name": "level-up"
+          },
+          "item": null
+         }
+        ]
+       }
+      ]
+     },
+     "pokemons": [
+      {
+       "id": 133,
+       "name": "eevee",
+       "is_default": true,
+       "pokemontypes": [
+        {
+         "slot": 1,
+         "type": {
+          "id": 1,
+          "name": "normal"
+         }
+        }
+       ],
+       "pokemonsprites": [
+        {
+         "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/133.png",
+         "artworkShiny": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/133.png",
+         "front": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/133.png",
+         "frontShiny": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/shiny/133.png"
+        }
+       ]
+      },
+      {
+       "id": 10159,
+       "name": "eevee-starter",
+       "is_default": false,
+       "pokemontypes": [
+        {
+         "slot": 1,
+         "type": {
+          "id": 1,
+          "name": "normal"
+         }
+        }
+       ],
+       "pokemonsprites": [
+        {
+         "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10159.png",
+         "artworkShiny": null,
+         "front": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10159.png",
+         "frontShiny": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/shiny/10159.png"
+        }
+       ]
+      },
+      {
+       "id": 10205,
+       "name": "eevee-gmax",
+       "is_default": false,
+       "pokemontypes": [
+        {
+         "slot": 1,
+         "type": {
+          "id": 1,
+          "name": "normal"
+         }
+        }
+       ],
+       "pokemonsprites": [
+        {
+         "artwork": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/10205.png",
+         "artworkShiny": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/10205.png",
+         "front": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/10205.png",
+         "frontShiny": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/shiny/10205.png"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  ]
+ }
+}

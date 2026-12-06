@@ -1,57 +1,86 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/entities/pokemon.dart';
 import '../../domain/entities/pokemon_filter.dart';
+import '../../domain/usecases/watch_filtered_pokemon.dart';
 import '../../pokemon_dependencies.dart';
 
-/// Catálogo de Pokémon leído de la base local.
-///
-/// La pantalla observa este provider y se reconstruye sola cada vez que la
-/// base cambia (por ejemplo, al guardarse una página recién descargada).
+class PokemonFilterNotifier extends Notifier<PokemonFilter> {
+  /// Si el usuario cambió algo antes de que termine de leerse lo guardado,
+  /// la lectura no debe pisar esa elección.
+  bool _userChanged = false;
 
-class PokemonSearchQuery extends Notifier<String> {
   @override
-  String build() => '';
+  PokemonFilter build() {
+    unawaited(_restore());
+    return const PokemonFilter();
+  }
 
-  void set(String value) => state = value;
+  Future<void> _restore() async {
+    final saved = await ref.read(filterPreferencesProvider).load();
+    if (saved == null || _userChanged) return;
+    state = saved.copyWith(nameQuery: state.nameQuery);
+  }
+
+  void _update(PokemonFilter next) {
+    _userChanged = true;
+    state = next;
+    unawaited(ref.read(filterPreferencesProvider).save(next));
+  }
+
+  /// El texto de búsqueda no se guarda entre sesiones.
+  void setQuery(String value) => state = state.copyWith(nameQuery: value);
+
+  void setTypes(Set<String> value) => _update(state.copyWith(types: value));
+
+  void setGenerations(Set<int> value) =>
+      _update(state.copyWith(generations: value));
+
+  void setSort(PokemonSort value) => _update(state.copyWith(sort: value));
+
+  /// Quita tipos, generaciones y orden. Conserva el texto de búsqueda.
+  void clearFilters() => _update(PokemonFilter(nameQuery: state.nameQuery));
 }
 
-final pokemonSearchQueryProvider = NotifierProvider<PokemonSearchQuery, String>(
-  PokemonSearchQuery.new,
-);
+final pokemonFilterProvider =
+    NotifierProvider<PokemonFilterNotifier, PokemonFilter>(
+      PokemonFilterNotifier.new,
+    );
 
-final pokemonListProvider = StreamProvider<List<Pokemon>>((ref) {
-  final query = ref.watch(pokemonSearchQueryProvider);
-  return ref
-      .watch(pokemonRepositoryProvider)
-      .watchPokemon(PokemonFilter(nameQuery: query));
+/// Caso de uso cableado con el repositorio que entrega `pokemon_dependencies`.
+final watchFilteredPokemonProvider = Provider<WatchFilteredPokemon>((ref) {
+  return WatchFilteredPokemon(ref.watch(pokemonRepositoryProvider));
 });
 
-/// Estado de la sincronización del catálogo con PokeAPI:
-///
-/// - cargando: hay una descarga en curso;
-/// - error: la última descarga falló;
-/// - datos: no hay nada pendiente.
-///
-/// No contiene los Pokémon: esos se leen siempre con [pokemonListProvider].
+/// Catálogo local que cumple el filtro actual.
+final pokemonListProvider = StreamProvider<List<Pokemon>>((ref) {
+  final filter = ref.watch(pokemonFilterProvider);
+  return ref.watch(watchFilteredPokemonProvider)(filter);
+});
+
+/// Cantidad de Pokémon guardados sin filtro, para el aviso de catálogo parcial
+/// (RF-FIL-05). Es un stream para que se actualice mientras se descarga.
+final localPokemonCountProvider = StreamProvider<int>((ref) {
+  return ref
+      .watch(pokemonRepositoryProvider)
+      .watchPokemon(const PokemonFilter())
+      .map((items) => items.length);
+});
+
+// Estado de sincronización: sin cambios.
 final catalogSyncProvider = AsyncNotifierProvider<CatalogSyncController, void>(
   CatalogSyncController.new,
-  // Riverpod reintenta por su cuenta los providers que fallan. Aquí se
-  // desactiva: el reintento lo decide el usuario con el botón «Reintentar».
   retry: (retryCount, error) => null,
 );
 
-/// Lanza la sincronización del catálogo y expone cómo va.
 class CatalogSyncController extends AsyncNotifier<void> {
-  /// Se ejecuta la primera vez que la pantalla observa el provider: inicia la
-  /// sincronización en segundo plano, sin bloquear la interfaz.
   @override
   Future<void> build() {
     return ref.watch(pokemonRepositoryProvider).syncCatalog();
   }
 
-  /// Vuelve a sincronizar aunque los datos guardados sigan vigentes. Lo usan
-  /// el botón «Reintentar» y el gesto de deslizar la lista hacia abajo.
   Future<void> refresh() async {
     state = const AsyncLoading();
     state = await AsyncValue.guard(

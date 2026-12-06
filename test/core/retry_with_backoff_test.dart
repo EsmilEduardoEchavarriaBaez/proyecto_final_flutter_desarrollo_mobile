@@ -85,6 +85,29 @@ void main() {
       expect(waits, isEmpty);
     });
 
+    test('no reintenta una consulta rechazada por GraphQL', () async {
+      var calls = 0;
+      await expectLater(
+        retryWithBackoff<void>(() async {
+          calls++;
+          throw const GraphQLFailure();
+        }, delay: fakeDelay),
+        throwsA(isA<GraphQLFailure>()),
+      );
+
+      expect(calls, 1);
+    });
+
+    test('sí reintenta una respuesta parcial', () async {
+      var calls = 0;
+      await retryWithBackoff<void>(() async {
+        calls++;
+        if (calls < 2) throw const GraphQLFailure(partial: true);
+      }, delay: fakeDelay);
+
+      expect(calls, 2);
+    });
+
     test('avisa cada reintento con onRetry', () async {
       final attempts = <int>[];
       var calls = 0;
