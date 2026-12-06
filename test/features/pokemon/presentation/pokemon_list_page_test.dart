@@ -4,9 +4,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:proyecto_final_flutter_desarrollo_mobile/core/error/failures.dart';
+import 'package:proyecto_final_flutter_desarrollo_mobile/core/network/api_health_provider.dart';
+import 'package:proyecto_final_flutter_desarrollo_mobile/features/connectivity/connectivity_dependencies.dart';
+import 'package:proyecto_final_flutter_desarrollo_mobile/features/pokemon/domain/entities/pokemon_filter.dart';
 import 'package:proyecto_final_flutter_desarrollo_mobile/features/pokemon/pokemon_dependencies.dart';
 import 'package:proyecto_final_flutter_desarrollo_mobile/features/pokemon/presentation/pages/pokemon_list_page.dart';
-
+import '../../../helpers/fake_api_health_checker.dart';
+import '../../../helpers/fake_connectivity_repository.dart';
+import '../../../helpers/fake_favorite_repository.dart';
+import '../../../helpers/fake_filter_preferences.dart';
 import '../../../helpers/fake_pokemon_repository.dart';
 import '../../../helpers/pokemon_test_data.dart';
 
@@ -14,15 +20,27 @@ void main() {
   /// Abre la pantalla del catálogo usando [repository] en lugar del real.
   Future<void> pumpPage(
     WidgetTester tester,
-    FakePokemonRepository repository,
-  ) async {
+    FakePokemonRepository repository, {
+    PokemonFilter? savedFilter,
+  }) async {
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [pokemonRepositoryProvider.overrideWithValue(repository)],
+        overrides: [
+          pokemonRepositoryProvider.overrideWithValue(repository),
+          favoriteRepositoryProvider.overrideWithValue(
+            FakeFavoriteRepository(),
+          ),
+          filterPreferencesProvider.overrideWithValue(
+            FakeFilterPreferences(stored: savedFilter),
+          ),
+          connectivityRepositoryProvider.overrideWithValue(
+            FakeConnectivityRepository(),
+          ),
+          apiHealthCheckerProvider.overrideWithValue(FakeApiHealthChecker()),
+        ],
         child: const MaterialApp(home: PokemonListPage()),
       ),
     );
-    // Deja que el stream de la base local y la sincronización respondan.
     await tester.pump();
     await tester.pump();
   }
@@ -109,4 +127,33 @@ void main() {
       expect(find.text('Reintentar'), findsOneWidget);
     },
   );
+
+  testWidgets('filtros activos sin coincidencias muestra «Sin resultados»', (
+    tester,
+  ) async {
+    final repository = FakePokemonRepository(stored: [bulbasaur]);
+
+    await pumpPage(
+      tester,
+      repository,
+      savedFilter: const PokemonFilter(types: {'fire'}),
+    );
+
+    expect(find.text('Sin resultados'), findsOneWidget);
+    expect(
+      find.text('Ningún Pokémon coincide con los filtros activos.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('catálogo parcial muestra la cantidad descargada mientras sincroniza', (
+    tester,
+  ) async {
+    final repository = FakePokemonRepository(stored: [bulbasaur, charmander])
+      ..pendingSync = Completer<void>();
+
+    await pumpPage(tester, repository);
+
+    expect(find.text('Mostrando 2 Pokémon descargados'), findsOneWidget);
+  });
 }

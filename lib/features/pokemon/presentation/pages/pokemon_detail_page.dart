@@ -12,6 +12,7 @@ import '../widgets/detail/stats_section.dart';
 import '../widgets/detail/type_matchups_section.dart';
 import '../widgets/favorite_button.dart';
 import '../widgets/pokemon_image.dart';
+import '../widgets/pokemon_type_chip.dart';
 
 /// Pantalla de detalle. Muestra la cabecera al instante con los datos de la
 /// lista y espera la información completa de la base local.
@@ -47,6 +48,17 @@ class PokemonDetailPage extends ConsumerWidget {
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.titleMedium,
           ),
+          if (pokemon.types.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final type in pokemon.types) PokemonTypeChip(type: type),
+              ],
+            ),
+          ],
           const SizedBox(height: 16),
           switch (detail) {
             AsyncData(:final value?) => _DetailBody(detail: value),

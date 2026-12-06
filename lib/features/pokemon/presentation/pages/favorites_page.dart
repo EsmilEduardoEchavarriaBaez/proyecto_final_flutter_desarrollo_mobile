@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../connectivity/presentation/widgets/connectivity_indicator.dart';
+import '../../../settings/presentation/widgets/settings_action_button.dart';
 import '../providers/favorites_provider.dart';
 import '../widgets/catalog_message.dart';
 import '../widgets/pokemon_card.dart';
@@ -17,7 +19,10 @@ class FavoritesPage extends ConsumerWidget {
     final favorites = ref.watch(favoritesListProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Favoritos')),
+      appBar: AppBar(
+        title: const Text('Favoritos'),
+        actions: const [ConnectivityIndicator(), SettingsActionButton()],
+      ),
       body: favorites.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (_, _) => const CatalogMessage(
@@ -32,11 +37,15 @@ class FavoritesPage extends ConsumerWidget {
 
           return GridView.builder(
             padding: const EdgeInsets.all(8),
-            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+            gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
               maxCrossAxisExtent: 180,
               mainAxisSpacing: 8,
               crossAxisSpacing: 8,
-              mainAxisExtent: 210,
+              mainAxisExtent:
+                  210 *
+                  MediaQuery.textScalerOf(
+                    context,
+                  ).scale(1).clamp(1.0, 2.0).toDouble(),
             ),
             itemCount: items.length,
             itemBuilder: (context, index) => PokemonCard(

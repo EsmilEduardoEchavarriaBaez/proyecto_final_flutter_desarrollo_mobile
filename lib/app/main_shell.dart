@@ -3,8 +3,10 @@ import 'package:flutter/material.dart';
 import '../features/pokemon/presentation/pages/favorites_page.dart';
 import '../features/pokemon/presentation/pages/pokemon_list_page.dart';
 import '../features/pokemon/presentation/pages/trivia_page.dart';
+import '../l10n/l10n.dart';
 
-/// Contenedor principal con la barra de navegación inferior.
+/// Contenedor principal con la barra de navegación inferior de 3 pestañas:
+/// Favoritos · Catálogo (centro, inicial) · Trivia.
 ///
 /// Cada pestaña conserva su estado gracias a [IndexedStack].
 class MainShell extends StatefulWidget {
@@ -15,62 +17,46 @@ class MainShell extends StatefulWidget {
 }
 
 class _MainShellState extends State<MainShell> {
-  static const _catalogIndex = 0;
+  static const _catalogIndex = 1;
 
-  int _index = 0;
+  int _index = _catalogIndex;
 
   void _goTo(int index) => setState(() => _index = index);
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+
     return Scaffold(
       body: IndexedStack(
         index: _index,
         children: [
-          const PokemonListPage(),
           FavoritesPage(onGoToCatalog: () => _goTo(_catalogIndex)),
+          const PokemonListPage(),
           const TriviaPage(),
-          const _Pendiente(titulo: 'Ajustes'),
         ],
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: _goTo,
-        destinations: const [
+        destinations: [
           NavigationDestination(
-            icon: Icon(Icons.catching_pokemon_outlined),
-            selectedIcon: Icon(Icons.catching_pokemon),
-            label: 'Catálogo',
+            icon: const Icon(Icons.favorite_border),
+            selectedIcon: const Icon(Icons.favorite),
+            label: l10n.navFavorites,
           ),
           NavigationDestination(
-            icon: Icon(Icons.favorite_border),
-            selectedIcon: Icon(Icons.favorite),
-            label: 'Favoritos',
+            icon: const Icon(Icons.catching_pokemon_outlined),
+            selectedIcon: const Icon(Icons.catching_pokemon),
+            label: l10n.navCatalog,
           ),
           NavigationDestination(
-            icon: Icon(Icons.quiz_outlined),
-            selectedIcon: Icon(Icons.quiz),
-            label: 'Trivia',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.settings_outlined),
-            selectedIcon: Icon(Icons.settings),
-            label: 'Ajustes',
+            icon: const Icon(Icons.quiz_outlined),
+            selectedIcon: const Icon(Icons.quiz),
+            label: l10n.navTrivia,
           ),
         ],
       ),
     );
-  }
-}
-
-/// Marcador temporal para las pestañas que aún no están construidas.
-class _Pendiente extends StatelessWidget {
-  const _Pendiente({required this.titulo});
-
-  final String titulo;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(child: Text(titulo));
   }
 }

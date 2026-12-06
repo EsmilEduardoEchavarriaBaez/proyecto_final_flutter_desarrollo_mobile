@@ -1,14 +1,18 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/error/failures.dart';
+import '../../../connectivity/presentation/widgets/connectivity_indicator.dart';
+import '../../../settings/presentation/widgets/settings_action_button.dart';
 import '../../domain/entities/pokemon.dart';
+import '../../domain/filter/pokemon_filter_rules.dart';
 import '../providers/pokemon_catalog_providers.dart';
+import '../providers/service_status_provider.dart';
 import '../widgets/catalog_message.dart';
 import '../widgets/pokemon_card.dart';
 import '../widgets/pokemon_search_bar.dart';
-import '../../domain/filter/pokemon_filter_rules.dart';
-import '../widgets/pokemon_filter_sheet.dart';
 
 /// Pantalla principal: el catálogo de Pokémon.
 ///
@@ -24,6 +28,7 @@ class PokemonListPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final catalog = ref.watch(pokemonListProvider);
+    final localCount = ref.watch(localPokemonCountProvider).value ?? 0;
     final sync = ref.watch(catalogSyncProvider);
     final filter = ref.watch(pokemonFilterProvider);
     final query = filter.nameQuery;
@@ -32,23 +37,17 @@ class PokemonListPage extends ConsumerWidget {
     final isSyncing = sync.isLoading;
     // Mientras se vuelve a intentar, el error anterior deja de mostrarse.
     final syncError = isSyncing ? null : sync.error;
+    final isPartial = (isSyncing || syncError != null) && localCount > 0;
 
-    Future<void> retry() => ref.read(catalogSyncProvider.notifier).refresh();
+    Future<void> retry() async {
+      unawaited(ref.read(serviceStatusProvider.notifier).recheck());
+      await ref.read(catalogSyncProvider.notifier).refresh();
+    }
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Pokédex'),
-        actions: [
-          IconButton(
-            tooltip: 'Filtros',
-            onPressed: () => showPokemonFilterSheet(context),
-            icon: Badge(
-              isLabelVisible: activeFilters > 0,
-              label: Text('$activeFilters'),
-              child: const Icon(Icons.tune),
-            ),
-          ),
-        ],
+        actions: const [ConnectivityIndicator(), SettingsActionButton()],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(4),
           child: isSyncing
@@ -59,10 +58,12 @@ class PokemonListPage extends ConsumerWidget {
       body: Column(
         children: [
           const PokemonSearchBar(),
+          if (isPartial) _PartialCatalogNotice(count: localCount),
           Expanded(
             child: _CatalogBody(
               catalog: catalog,
               query: query,
+              hasActiveFilters: activeFilters > 0,
               isSyncing: isSyncing,
               syncError: syncError,
               onRetry: retry,
@@ -80,6 +81,7 @@ class _CatalogBody extends StatelessWidget {
   const _CatalogBody({
     required this.catalog,
     required this.query,
+    required this.hasActiveFilters,
     required this.isSyncing,
     required this.syncError,
     required this.onRetry,
@@ -90,6 +92,9 @@ class _CatalogBody extends StatelessWidget {
 
   /// Texto de búsqueda actual; vacío si no hay búsqueda.
   final String query;
+
+  /// Hay filtros de tipo, generación u orden activos.
+  final bool hasActiveFilters;
 
   /// Hay una sincronización en curso.
   final bool isSyncing;
@@ -121,12 +126,19 @@ class _CatalogBody extends StatelessWidget {
       return const Center(child: CircularProgressIndicator());
     }
 
-    // Búsqueda sin coincidencias: se distingue de «catálogo vacío».
-    if (pokemon.isEmpty && query.isNotEmpty) {
+    // Búsqueda o filtros sin coincidencias: se distingue de «catálogo vacío».
+    if (pokemon.isEmpty && (query.isNotEmpty || hasActiveFilters)) {
+      final message = switch ((query.isNotEmpty, hasActiveFilters)) {
+        (true, true) =>
+          'Ningún Pokémon coincide con «$query» y los filtros activos.',
+        (true, false) => 'Ningún Pokémon coincide con «$query».',
+        (false, true) => 'Ningún Pokémon coincide con los filtros activos.',
+        (false, false) => '',
+      };
       return CatalogMessage(
         icon: Icons.search_off,
         title: 'Sin resultados',
-        message: 'Ningún Pokémon coincide con «$query».',
+        message: message,
       );
     }
 
@@ -211,6 +223,27 @@ class _LoadingCatalog extends StatelessWidget {
           SizedBox(height: 16),
           Text('Descargando el catálogo…'),
         ],
+      ),
+    );
+  }
+}
+
+/// Aviso discreto cuando el catálogo aún no terminó de descargarse (RF-FIL-05).
+class _PartialCatalogNotice extends StatelessWidget {
+  const _PartialCatalogNotice({required this.count});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      width: double.infinity,
+      color: theme.colorScheme.surfaceContainerHighest,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      child: Text(
+        'Mostrando $count Pokémon descargados',
+        style: theme.textTheme.bodySmall,
       ),
     );
   }

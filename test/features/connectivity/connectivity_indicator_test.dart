@@ -7,7 +7,9 @@ import 'package:proyecto_final_flutter_desarrollo_mobile/core/network/api_health
 import 'package:proyecto_final_flutter_desarrollo_mobile/features/connectivity/connectivity_dependencies.dart';
 import 'package:proyecto_final_flutter_desarrollo_mobile/features/connectivity/domain/entities/connectivity_status.dart';
 import 'package:proyecto_final_flutter_desarrollo_mobile/features/connectivity/presentation/widgets/connectivity_indicator.dart';
+import 'package:proyecto_final_flutter_desarrollo_mobile/features/pokemon/domain/entities/sync_status.dart';
 import 'package:proyecto_final_flutter_desarrollo_mobile/features/pokemon/pokemon_dependencies.dart';
+import 'package:proyecto_final_flutter_desarrollo_mobile/features/pokemon/presentation/providers/catalog_sync_info_provider.dart';
 
 import '../../helpers/fake_api_health_checker.dart';
 import '../../helpers/fake_connectivity_repository.dart';
@@ -32,8 +34,10 @@ void main() {
           apiHealthCheckerProvider.overrideWithValue(api),
           pokemonRepositoryProvider.overrideWithValue(repository),
         ],
-        child: const MaterialApp(
-          home: Scaffold(bottomNavigationBar: ConnectivityIndicator()),
+        child: MaterialApp(
+          home: Scaffold(
+            appBar: AppBar(actions: const [ConnectivityIndicator()]),
+          ),
         ),
       ),
     );
@@ -45,46 +49,56 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('muestra «Comprobando conexión» antes de conocer la red', (
+  testWidgets('muestra indicador de carga antes de conocer la red', (
     tester,
   ) async {
     await pumpIndicator(tester);
 
-    expect(find.text('Comprobando conexión…'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
   });
 
-  testWidgets('online solo cuando la red y la API responden', (tester) async {
+  testWidgets('online y actualizado muestra el icono wifi', (tester) async {
     await pumpIndicator(tester);
 
     connectivity.emit(ConnectivityStatus.online);
     await settle(tester);
 
-    expect(find.text('En línea · actualizado'), findsOneWidget);
+    expect(find.byIcon(Icons.wifi), findsOneWidget);
+    expect(find.byIcon(Icons.wifi_off), findsNothing);
+    expect(find.byIcon(Icons.warning_amber_rounded), findsNothing);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
     expect(api.calls, 1);
   });
 
-  testWidgets('nunca muestra «En línea» si la API no responde', (tester) async {
+  testWidgets('muestra alerta si la API no responde', (tester) async {
     api.reachable = false;
     await pumpIndicator(tester);
 
     connectivity.emit(ConnectivityStatus.online);
     await settle(tester);
 
-    expect(find.text('Servicio no disponible · datos locales'), findsOneWidget);
-    expect(find.text('En línea · actualizado'), findsNothing);
+    expect(find.byIcon(Icons.warning_amber_rounded), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(
+        RegExp(r'^Estado de conexión: Servicio no disponible · datos locales\.'),
+      ),
+      findsOneWidget,
+    );
   });
 
-  testWidgets('offline cuando no hay red y no consulta la API', (tester) async {
+  testWidgets('offline muestra wifi tachado y no consulta la API', (
+    tester,
+  ) async {
     await pumpIndicator(tester);
 
     connectivity.emit(ConnectivityStatus.offline);
     await settle(tester);
 
-    expect(find.text('Sin conexión · datos locales'), findsOneWidget);
+    expect(find.byIcon(Icons.wifi_off), findsOneWidget);
     expect(api.calls, 0);
   });
 
-  testWidgets('muestra «Sincronizando» mientras corre la descarga', (
+  testWidgets('muestra circulito de carga mientras corre la descarga', (
     tester,
   ) async {
     repository.pendingSync = Completer<void>();
@@ -93,11 +107,11 @@ void main() {
     connectivity.emit(ConnectivityStatus.online);
     await settle(tester);
 
-    expect(find.text('Sincronizando… puedes seguir navegando'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
 
     repository.pendingSync!.complete();
     await tester.pump();
-    expect(find.text('En línea · actualizado'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
   });
 
   testWidgets('la etiqueta Semantics describe el estado', (tester) async {
@@ -107,8 +121,56 @@ void main() {
     await settle(tester);
 
     expect(
-      find.bySemanticsLabel('Estado de conexión: Sin conexión · datos locales'),
+      find.bySemanticsLabel(
+        RegExp(r'^Estado de conexión: Sin conexión · datos locales\.'),
+      ),
       findsOneWidget,
     );
   });
+
+  testWidgets('al tocar el icono muestra el detalle y última sincronización', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          connectivityRepositoryProvider.overrideWithValue(connectivity),
+          apiHealthCheckerProvider.overrideWithValue(api),
+          pokemonRepositoryProvider.overrideWithValue(repository),
+          catalogSyncInfoProvider.overrideWith(
+            () => _FixedSyncInfoNotifier(
+              CatalogSyncInfo(
+                state: SyncState.waitingRetry,
+                lastSuccessAt: DateTime(2026, 12, 5, 9, 15),
+              ),
+            ),
+          ),
+        ],
+        child: MaterialApp(
+          home: Scaffold(
+            appBar: AppBar(actions: const [ConnectivityIndicator()]),
+          ),
+        ),
+      ),
+    );
+
+    connectivity.emit(ConnectivityStatus.online);
+    await settle(tester);
+
+    await tester.tap(find.byType(IconButton));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('Reintentando conexión… datos locales'), findsOneWidget);
+    expect(find.text('Datos locales · última sync 09:15'), findsOneWidget);
+  });
+}
+
+class _FixedSyncInfoNotifier extends CatalogSyncInfoNotifier {
+  _FixedSyncInfoNotifier(this._info);
+
+  final CatalogSyncInfo _info;
+
+  @override
+  CatalogSyncInfo build() => _info;
 }

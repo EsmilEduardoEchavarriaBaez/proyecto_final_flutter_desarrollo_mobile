@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../l10n/l10n.dart';
 import 'pokemon_image.dart';
 
 /// Imagen del Pokémon en negro hasta que se revela (RF-TRV-01).
@@ -17,19 +18,20 @@ class PokemonSilhouette extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final image = PokemonImage(imageUrl: imageUrl, size: size);
 
     return Semantics(
-      label: revealed ? 'Pokémon revelado' : 'Silueta oculta',
+      label: revealed ? l10n.silhouetteRevealed : l10n.silhouetteHidden,
       child: revealed
           ? image
           : ColorFiltered(
-        colorFilter: const ColorFilter.mode(
-          Colors.black,
-          BlendMode.srcIn,
-        ),
-        child: image,
-      ),
+              colorFilter: const ColorFilter.mode(
+                Colors.black,
+                BlendMode.srcIn,
+              ),
+              child: image,
+            ),
     );
   }
 }

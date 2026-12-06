@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/network/api_health_provider.dart';
+import '../../../../core/network/api_outage_simulator.dart';
 import '../../../connectivity/domain/entities/connectivity_status.dart';
 import '../../../connectivity/presentation/providers/connectivity_provider.dart';
 import '../../domain/entities/sync_status.dart';
@@ -26,6 +27,14 @@ class ServiceStatusNotifier extends Notifier<ServiceStatus> {
       // Espera a que la red se estabilice para evitar parpadeos (IND-06).
       _timer = Timer(_settleDelay, () => _evaluate(status));
     }, fireImmediately: true);
+
+    // Si se activa o desactiva la simulación de caída (PA-08), reevalúa
+    // de inmediato sin esperar un cambio de red.
+    ref.listen(apiOutageSimulatorProvider, (previous, next) {
+      if (previous == null || previous == next) return;
+      _timer?.cancel();
+      unawaited(recheck());
+    });
 
     return ServiceStatus.verifying;
   }
