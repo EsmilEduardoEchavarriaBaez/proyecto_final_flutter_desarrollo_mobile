@@ -9,6 +9,7 @@ import '../widgets/catalog_message.dart';
 import '../widgets/detail/abilities_section.dart';
 import '../widgets/detail/evolutions_section.dart';
 import '../widgets/detail/metadata_section.dart';
+import '../widgets/detail/moves_section.dart';
 import '../widgets/detail/stats_section.dart';
 import '../widgets/detail/type_matchups_section.dart';
 import '../widgets/favorite_button.dart';
@@ -227,6 +228,8 @@ class _DetailBody extends StatelessWidget {
         ),
         const SizedBox(height: 24),
         TypeMatchupsSection(matchups: detail.typeMatchups),
+        const SizedBox(height: 24),
+        MovesSection(moves: detail.moves),
       ],
     );
   }

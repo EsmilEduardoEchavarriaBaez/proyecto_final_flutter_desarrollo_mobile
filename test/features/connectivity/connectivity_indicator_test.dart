@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -55,6 +55,7 @@ void main() {
     await pumpIndicator(tester);
 
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.text('Verificando'), findsOneWidget);
   });
 
   testWidgets('online y actualizado muestra el icono wifi', (tester) async {
@@ -64,6 +65,7 @@ void main() {
     await settle(tester);
 
     expect(find.byIcon(Icons.wifi), findsOneWidget);
+    expect(find.text('En línea'), findsOneWidget);
     expect(find.byIcon(Icons.wifi_off), findsNothing);
     expect(find.byIcon(Icons.warning_amber_rounded), findsNothing);
     expect(find.byType(CircularProgressIndicator), findsNothing);
@@ -78,9 +80,12 @@ void main() {
     await settle(tester);
 
     expect(find.byIcon(Icons.warning_amber_rounded), findsOneWidget);
+    expect(find.text('Sin servicio'), findsOneWidget);
     expect(
       find.bySemanticsLabel(
-        RegExp(r'^Estado de conexión: Servicio no disponible · datos locales\.'),
+        RegExp(
+          r'^Estado de conexión: Servicio no disponible · datos locales\.',
+        ),
       ),
       findsOneWidget,
     );
@@ -95,6 +100,7 @@ void main() {
     await settle(tester);
 
     expect(find.byIcon(Icons.wifi_off), findsOneWidget);
+    expect(find.text('Sin conexión'), findsOneWidget);
     expect(api.calls, 0);
   });
 
@@ -108,6 +114,7 @@ void main() {
     await settle(tester);
 
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.text('Sincronizando'), findsOneWidget);
 
     repository.pendingSync!.complete();
     await tester.pump();
@@ -157,7 +164,7 @@ void main() {
     connectivity.emit(ConnectivityStatus.online);
     await settle(tester);
 
-    await tester.tap(find.byType(IconButton));
+    await tester.tap(find.byType(ConnectivityIndicator));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 

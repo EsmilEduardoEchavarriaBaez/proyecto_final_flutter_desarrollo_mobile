@@ -8,6 +8,7 @@ import '../../../pokemon/presentation/providers/service_status_provider.dart';
 /// Información visual y semántica del estado actual de conexión y sync.
 typedef _StatusPresentation = ({
   String label,
+  String shortLabel,
   String subtitle,
   IconData icon,
   Color color,
@@ -23,39 +24,48 @@ _StatusPresentation _describeStatus(
       ? 'Datos locales · sin sincronizar'
       : 'Datos locales · última sync ${_formatTime(lastSync)}';
 
-  final (label, icon, color, isLoading) = switch ((service, syncInfo.state)) {
+  final (label, shortLabel, icon, color, isLoading) = switch ((
+    service,
+    syncInfo.state,
+  )) {
     (ServiceStatus.offline, _) => (
       'Sin conexión · datos locales',
+      'Sin conexión',
       Icons.wifi_off,
       Colors.red.shade700,
       false,
     ),
     (ServiceStatus.serviceUnavailable, _) => (
       'Servicio no disponible · datos locales',
+      'Sin servicio',
       Icons.warning_amber_rounded,
       Colors.orange.shade800,
       false,
     ),
     (ServiceStatus.online, SyncState.syncing) => (
       'Sincronizando… puedes seguir navegando',
+      'Sincronizando',
       Icons.sync,
       Colors.blue.shade700,
       true,
     ),
     (ServiceStatus.online, SyncState.waitingRetry) => (
       'Reintentando conexión… datos locales',
+      'Reintentando',
       Icons.sync_problem,
       Colors.orange.shade800,
       true,
     ),
     (ServiceStatus.online, _) => (
       'En línea · actualizado',
+      'En línea',
       Icons.wifi,
       Colors.green.shade700,
       false,
     ),
     (ServiceStatus.verifying, _) => (
       'Comprobando conexión…',
+      'Verificando',
       Icons.wifi_find,
       Colors.grey.shade600,
       true,
@@ -64,6 +74,7 @@ _StatusPresentation _describeStatus(
 
   return (
     label: label,
+    shortLabel: shortLabel,
     subtitle: subtitle,
     icon: icon,
     color: color,
@@ -71,12 +82,11 @@ _StatusPresentation _describeStatus(
   );
 }
 
-/// Indicador compacto en el `AppBar` al lado de Ajustes:
-/// - En línea y actualizado: icono Wi-Fi verde.
-/// - Sin conexión / servicio no disponible: Wi-Fi tachado rojo / alerta naranja.
-/// - Sincronizando / verificando: circulito de carga pequeño.
+/// Indicador compacto en el `AppBar` con icono + etiqueta corta visible
+/// (IND-05, sin depender solo del color).
 ///
-/// Al tocarlo muestra el detalle completo con texto y última sincronización.
+/// Al tocarlo muestra el detalle completo con origen y última sincronización
+/// (IND-04).
 class ConnectivityIndicator extends ConsumerWidget {
   const ConnectivityIndicator({super.key});
 
@@ -90,20 +100,44 @@ class ConnectivityIndicator extends ConsumerWidget {
       liveRegion: true,
       button: true,
       label: 'Estado de conexión: ${info.label}. ${info.subtitle}',
-      child: Tooltip(
-        message: '${info.label}\n${info.subtitle}',
-        child: IconButton(
-          onPressed: () => _showDetails(context, info),
-          icon: info.isLoading
-              ? SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
+      child: ExcludeSemantics(
+        child: Tooltip(
+          message: '${info.label}\n${info.subtitle}',
+          child: TextButton(
+            style: TextButton.styleFrom(
+              minimumSize: const Size(48, 48),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              foregroundColor: info.color,
+              backgroundColor: info.color.withValues(alpha: 0.12),
+              side: BorderSide(color: info.color.withValues(alpha: 0.35)),
+              shape: const StadiumBorder(),
+            ),
+            onPressed: () => _showDetails(context, info),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (info.isLoading)
+                  SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: info.color,
+                    ),
+                  )
+                else
+                  Icon(info.icon, color: info.color, size: 18),
+                const SizedBox(width: 6),
+                Text(
+                  info.shortLabel,
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
                     color: info.color,
+                    fontWeight: FontWeight.w600,
                   ),
-                )
-              : Icon(info.icon, color: info.color, size: 22),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );

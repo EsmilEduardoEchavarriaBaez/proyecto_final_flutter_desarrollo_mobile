@@ -168,4 +168,63 @@ void main() {
     expect(repository.detailCalls, 2);
     expect(find.text('Total: 90'), findsOneWidget);
   });
+
+  testWidgets('filtra y ordena movimientos por método y nombre', (
+    tester,
+  ) async {
+    final detailWithMoves = PokemonDetail(
+      pokemon: bulbasaur,
+      heightM: 0.7,
+      weightKg: 6.9,
+      eggGroups: const ['monster'],
+      stats: const [PokemonStat(name: 'hp', baseValue: 45)],
+      abilities: const [],
+      evolutions: const [],
+      forms: const [],
+      typeMatchups: const {},
+      moves: const [
+        PokemonMove(
+          name: 'tackle',
+          versionGroup: 'red-blue',
+          learnMethod: 'level-up',
+          levelLearned: 1,
+        ),
+        PokemonMove(
+          name: 'vine-whip',
+          versionGroup: 'scarlet-violet',
+          learnMethod: 'level-up',
+          levelLearned: 7,
+        ),
+        PokemonMove(
+          name: 'solar-beam',
+          versionGroup: 'scarlet-violet',
+          learnMethod: 'machine',
+        ),
+      ],
+    );
+    final repository = FakePokemonRepository()..setDetail(detailWithMoves);
+
+    await tester.pumpWidget(buildPage(repository, bulbasaur));
+    await tester.pump();
+    await tester.pump();
+
+    final outerScroll = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(
+      find.text('Movimientos (2)'),
+      300,
+      scrollable: outerScroll,
+    );
+    expect(find.text('Vine Whip'), findsOneWidget);
+    expect(find.text('Solar Beam'), findsOneWidget);
+    expect(find.text('Tackle'), findsNothing);
+
+    final tmChip = find.widgetWithText(ChoiceChip, 'MT/MO');
+    await tester.ensureVisible(tmChip);
+    await tester.pump();
+    await tester.tap(tmChip);
+    await tester.pump();
+
+    expect(find.text('Solar Beam'), findsOneWidget);
+    expect(find.text('Vine Whip'), findsNothing);
+  });
 }
