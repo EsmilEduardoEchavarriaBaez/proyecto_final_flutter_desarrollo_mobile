@@ -7,6 +7,7 @@ import '../../domain/entities/pokemon_detail.dart';
 import '../providers/pokemon_detail_provider.dart';
 import '../widgets/catalog_message.dart';
 import '../widgets/detail/abilities_section.dart';
+import '../widgets/detail/detail_formatters.dart';
 import '../widgets/detail/evolutions_section.dart';
 import '../widgets/detail/metadata_section.dart';
 import '../widgets/detail/moves_section.dart';
@@ -55,7 +56,7 @@ class _PokemonDetailPageState extends ConsumerState<PokemonDetailPage> {
         ? detailData.pokemon.types
         : pokemon.types;
 
-    final name = _formatName(pokemon.name);
+    final name = formatPokemonSlug(pokemon.name);
 
     return Scaffold(
       appBar: AppBar(
@@ -192,7 +193,7 @@ class _FormsSelector extends StatelessWidget {
           children: [
             for (final form in forms)
               ChoiceChip(
-                label: Text(_formatName(form.name)),
+                label: Text(formatPokemonSlug(form.name)),
                 selected: form.name == selectedName,
                 onSelected: (_) => onSelected(form.name),
               ),
@@ -233,12 +234,4 @@ class _DetailBody extends StatelessWidget {
       ],
     );
   }
-}
-
-String _formatName(String raw) {
-  return raw
-      .split('-')
-      .where((part) => part.isNotEmpty)
-      .map((part) => part[0].toUpperCase() + part.substring(1))
-      .join(' ');
 }

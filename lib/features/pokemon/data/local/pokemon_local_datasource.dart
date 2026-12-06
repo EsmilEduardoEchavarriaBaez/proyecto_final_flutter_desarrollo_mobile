@@ -176,6 +176,19 @@ class PokemonLocalDataSource {
     return query.map((row) => row.read(amount) ?? 0).getSingle();
   }
 
+  /// Observa la cantidad de Pokémon guardados localmente.
+  Stream<int> watchCount() {
+    final amount = _db.pokemonTable.id.count();
+    final query = _db.selectOnly(_db.pokemonTable)..addColumns([amount]);
+    return query.map((row) => row.read(amount) ?? 0).watchSingle();
+  }
+
+  /// Lectura puntual de todo el catálogo local con sus tipos ordenados, para
+  /// verificar integridad contra PokeAPI (OF-19).
+  Future<List<PokemonWithTypes>> readAllWithTypes() {
+    return watchAll().first;
+  }
+
   // ---------------------------------------------------------------------------
   // Detalle
   // ---------------------------------------------------------------------------
@@ -544,6 +557,13 @@ class PokemonLocalDataSource {
     final query = _db.select(_db.syncMetadataTable)
       ..where((table) => table.resourceKey.equals(resourceKey));
     return query.getSingleOrNull();
+  }
+
+  /// Observa los metadatos de sincronización del recurso en tiempo real.
+  Stream<SyncMetadataRow?> watchSyncMetadata(String resourceKey) {
+    final query = _db.select(_db.syncMetadataTable)
+      ..where((table) => table.resourceKey.equals(resourceKey));
+    return query.watchSingleOrNull();
   }
 
   /// Guarda el estado de la sincronización del recurso.

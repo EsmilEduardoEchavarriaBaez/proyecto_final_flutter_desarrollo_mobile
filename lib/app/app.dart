@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../features/pokemon/presentation/providers/sync_lifecycle_provider.dart';
 import '../l10n/l10n.dart';
 import 'app_settings_provider.dart';
 import 'main_shell.dart';
@@ -13,6 +14,7 @@ class PokedexApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(syncLifecycleProvider);
     final settings = ref.watch(appSettingsProvider);
 
     return MaterialApp(

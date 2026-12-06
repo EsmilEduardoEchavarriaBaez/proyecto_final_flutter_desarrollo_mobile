@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../domain/entities/pokemon_detail.dart';
+import 'detail_formatters.dart';
 
 /// Línea evolutiva con nombres y disparador (RF-DET-04).
 class EvolutionsSection extends StatelessWidget {
@@ -37,7 +38,7 @@ class EvolutionsSection extends StatelessWidget {
 
 String _speciesLabel(String? name, int id) {
   if (name == null || name.trim().isEmpty) return '#$id';
-  return _formatSlug(name);
+  return formatPokemonSlug(name);
 }
 
 String _triggerLabel(PokemonEvolution evolution) {
@@ -47,19 +48,12 @@ String _triggerLabel(PokemonEvolution evolution) {
 
   return switch (evolution.trigger) {
     'level-up' => level == null ? 'Por nivel' : 'Nivel $level',
-    'use-item' => hasItem ? 'Objeto: ${_formatSlug(item)}' : 'Usando un objeto',
+    'use-item' =>
+      hasItem ? 'Objeto: ${formatPokemonSlug(item)}' : 'Usando un objeto',
     'trade' =>
-      hasItem ? 'Intercambio (${_formatSlug(item)})' : 'Por intercambio',
+      hasItem ? 'Intercambio (${formatPokemonSlug(item)})' : 'Por intercambio',
     'happiness' => 'Por amistad',
     'time-of-day' => 'Según la hora',
-    _ => _formatSlug(evolution.trigger),
+    _ => formatPokemonSlug(evolution.trigger),
   };
-}
-
-String _formatSlug(String raw) {
-  return raw
-      .split('-')
-      .where((part) => part.isNotEmpty)
-      .map((part) => part[0].toUpperCase() + part.substring(1))
-      .join(' ');
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../domain/entities/pokemon_detail.dart';
+import 'detail_formatters.dart';
 
 enum _MoveSort { level, name }
 
@@ -91,7 +92,7 @@ class _MovesSectionState extends State<MovesSection> {
               for (final version in versions)
                 DropdownMenuItem(
                   value: version,
-                  child: Text(_formatSlug(version)),
+                  child: Text(formatPokemonSlug(version)),
                 ),
             ],
             onChanged: (value) {
@@ -148,7 +149,7 @@ class _MovesSectionState extends State<MovesSection> {
             return ListTile(
               contentPadding: EdgeInsets.zero,
               dense: true,
-              title: Text(_formatSlug(move.name)),
+              title: Text(formatPokemonSlug(move.name)),
               subtitle: Text(_methodLabel(move.learnMethod)),
               trailing: move.levelLearned != null
                   ? Text(
@@ -196,14 +197,6 @@ String _methodLabel(String method) {
     'machine' => 'MT/MO',
     'tutor' => 'Tutor',
     'egg' => 'Huevo',
-    _ => _formatSlug(method),
+    _ => formatPokemonSlug(method),
   };
-}
-
-String _formatSlug(String raw) {
-  return raw
-      .split('-')
-      .where((part) => part.isNotEmpty)
-      .map((part) => part[0].toUpperCase() + part.substring(1))
-      .join(' ');
 }

@@ -1,25 +1,48 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/entities/sync_status.dart';
+import '../../pokemon_dependencies.dart';
 import 'pokemon_catalog_providers.dart';
+
+/// Stream persistido de [CatalogSyncInfo] leído desde `SyncRepository`
+/// (`sync_metadata_table` + conteo real de `pokemon_table`).
+final persistedSyncInfoProvider = StreamProvider<CatalogSyncInfo>((ref) {
+  return ref.watch(syncRepositoryProvider).watchSyncInfo();
+}, retry: (retryCount, error) => null);
 
 /// Estado enriquecido de sincronización para el indicador global (`IND-04`).
 ///
-/// Mientras `SyncRepositoryImpl` se conecta desde la capa `data` (Opción A),
-/// este provider deriva [CatalogSyncInfo] del estado de [catalogSyncProvider]
-/// y conserva la hora de la última sincronización exitosa.
+/// Combina la información persistida en `SyncRepository` (fecha de última sync
+/// que sobrevive reinicios offline y estado `waitingRetry`) con el controlador
+/// activo de sincronización ([catalogSyncProvider]).
 class CatalogSyncInfoNotifier extends Notifier<CatalogSyncInfo> {
   DateTime? _lastSuccessAt;
 
   @override
   CatalogSyncInfo build() {
+    final persisted = ref.watch(persistedSyncInfoProvider).value;
     final sync = ref.watch(catalogSyncProvider);
-    final localCount = ref.watch(localPokemonCountProvider).value ?? 0;
+    final localCount =
+        persisted?.localCount ??
+        ref.watch(localPokemonCountProvider).value ??
+        0;
+
+    final lastSuccessAt = persisted?.lastSuccessAt ?? _lastSuccessAt;
+    if (lastSuccessAt != null) _lastSuccessAt = lastSuccessAt;
+
+    if (persisted?.state == SyncState.waitingRetry) {
+      return CatalogSyncInfo(
+        state: SyncState.waitingRetry,
+        lastSuccessAt: lastSuccessAt,
+        isPartial: true,
+        localCount: localCount,
+      );
+    }
 
     if (sync.isLoading) {
       return CatalogSyncInfo(
         state: SyncState.syncing,
-        lastSuccessAt: _lastSuccessAt,
+        lastSuccessAt: lastSuccessAt,
         isPartial: true,
         localCount: localCount,
       );
@@ -28,17 +51,18 @@ class CatalogSyncInfoNotifier extends Notifier<CatalogSyncInfo> {
     if (sync.hasError) {
       return CatalogSyncInfo(
         state: SyncState.failed,
-        lastSuccessAt: _lastSuccessAt,
+        lastSuccessAt: lastSuccessAt,
         isPartial: true,
         localCount: localCount,
       );
     }
 
-    _lastSuccessAt ??= DateTime.now();
+    final resolvedSuccessAt = lastSuccessAt ?? DateTime.now();
+    _lastSuccessAt = resolvedSuccessAt;
     return CatalogSyncInfo(
       state: SyncState.completed,
-      lastSuccessAt: _lastSuccessAt,
-      isPartial: false,
+      lastSuccessAt: resolvedSuccessAt,
+      isPartial: persisted?.isPartial ?? false,
       localCount: localCount,
     );
   }
