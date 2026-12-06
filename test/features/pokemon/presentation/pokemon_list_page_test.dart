@@ -14,6 +14,7 @@ import '../../../helpers/fake_connectivity_repository.dart';
 import '../../../helpers/fake_favorite_repository.dart';
 import '../../../helpers/fake_filter_preferences.dart';
 import '../../../helpers/fake_pokemon_repository.dart';
+import '../../../helpers/fake_sync_repository.dart';
 import '../../../helpers/pokemon_test_data.dart';
 
 void main() {
@@ -37,6 +38,7 @@ void main() {
             FakeConnectivityRepository(),
           ),
           apiHealthCheckerProvider.overrideWithValue(FakeApiHealthChecker()),
+          syncRepositoryProvider.overrideWithValue(FakeSyncRepository()),
         ],
         child: const MaterialApp(home: PokemonListPage()),
       ),
@@ -146,14 +148,15 @@ void main() {
     );
   });
 
-  testWidgets('catálogo parcial muestra la cantidad descargada mientras sincroniza', (
-    tester,
-  ) async {
-    final repository = FakePokemonRepository(stored: [bulbasaur, charmander])
-      ..pendingSync = Completer<void>();
+  testWidgets(
+    'catálogo parcial muestra la cantidad descargada mientras sincroniza',
+    (tester) async {
+      final repository = FakePokemonRepository(stored: [bulbasaur, charmander])
+        ..pendingSync = Completer<void>();
 
-    await pumpPage(tester, repository);
+      await pumpPage(tester, repository);
 
-    expect(find.text('Mostrando 2 Pokémon descargados'), findsOneWidget);
-  });
+      expect(find.text('Mostrando 2 Pokémon descargados'), findsOneWidget);
+    },
+  );
 }

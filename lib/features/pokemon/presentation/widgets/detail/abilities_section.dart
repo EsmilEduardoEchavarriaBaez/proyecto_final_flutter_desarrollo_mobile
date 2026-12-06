@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../domain/entities/pokemon_detail.dart';
+import '../pokemon_formatters.dart';
 
 /// Habilidades con etiqueta «Oculta» cuando corresponde (RF-DET-03).
 class AbilitiesSection extends StatelessWidget {
@@ -29,7 +30,7 @@ class AbilitiesSection extends StatelessWidget {
                   Row(
                     children: [
                       Text(
-                        _capitalize(ability.name),
+                        formatPokemonSlug(ability.name),
                         style: theme.textTheme.titleSmall,
                       ),
                       if (ability.isHidden) ...[
@@ -50,6 +51,3 @@ class AbilitiesSection extends StatelessWidget {
     );
   }
 }
-
-String _capitalize(String text) =>
-    text.isEmpty ? text : text[0].toUpperCase() + text.substring(1);

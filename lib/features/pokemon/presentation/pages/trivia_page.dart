@@ -9,6 +9,7 @@ import '../../domain/entities/trivia.dart';
 import '../../domain/trivia/trivia_game.dart';
 import '../../domain/trivia/trivia_scoring.dart';
 import '../providers/trivia_provider.dart';
+import '../widgets/pokemon_formatters.dart';
 import '../widgets/pokemon_silhouette.dart';
 import 'ranking_page.dart';
 
@@ -28,6 +29,8 @@ class TriviaPage extends ConsumerWidget {
       ),
       body: switch (state.phase) {
         TriviaPhase.idle => _Intro(
+          questionCount: state.totalQuestions,
+          onQuestionCountChanged: notifier.setQuestionCount,
           onStart: notifier.start,
           onRanking: () => _openRanking(context),
         ),
@@ -53,8 +56,15 @@ void _openRanking(BuildContext context) {
 }
 
 class _Intro extends StatelessWidget {
-  const _Intro({required this.onStart, required this.onRanking});
+  const _Intro({
+    required this.questionCount,
+    required this.onQuestionCountChanged,
+    required this.onStart,
+    required this.onRanking,
+  });
 
+  final int questionCount;
+  final ValueChanged<int> onQuestionCountChanged;
   final Future<void> Function() onStart;
   final VoidCallback onRanking;
 
@@ -65,12 +75,22 @@ class _Intro extends StatelessWidget {
       icon: Icons.quiz,
       title: l10n.triviaIntroTitle,
       message: l10n.triviaIntroMessage(
-        triviaQuestionCount,
+        questionCount,
         TriviaScoring.timePerQuestion.inSeconds,
       ),
       action: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          SegmentedButton<int>(
+            segments: [
+              for (final count in triviaQuestionOptions)
+                ButtonSegment(value: count, label: Text('$count')),
+            ],
+            selected: {questionCount},
+            onSelectionChanged: (selection) =>
+                onQuestionCountChanged(selection.first),
+          ),
+          const SizedBox(height: 16),
           FilledButton(onPressed: onStart, child: Text(l10n.triviaStart)),
           const SizedBox(height: 8),
           TextButton(onPressed: onRanking, child: Text(l10n.triviaViewRanking)),
@@ -158,7 +178,7 @@ class _Question extends StatelessWidget {
                 child: OutlinedButton.icon(
                   onPressed: answered ? null : () => onAnswer(option),
                   icon: Icon(_optionIcon(question, option, state)),
-                  label: Text(_capitalize(option.name)),
+                  label: Text(formatPokemonSlug(option.name)),
                 ),
               ),
             ),
@@ -259,10 +279,7 @@ class _Centered extends StatelessWidget {
             const SizedBox(height: 8),
             Text(message, textAlign: TextAlign.center),
             ?extra,
-            if (action != null) ...[
-              const SizedBox(height: 24),
-              action!,
-            ],
+            if (action != null) ...[const SizedBox(height: 24), action!],
           ],
         ),
       ),
@@ -272,7 +289,7 @@ class _Centered extends StatelessWidget {
 
 String _feedback(AppLocalizations l10n, TriviaState state) {
   if (!state.isAnswered) return '';
-  final name = _capitalize(state.question!.answer.name);
+  final name = formatPokemonSlug(state.question!.answer.name);
   if (state.wasCorrect == true) return l10n.triviaCorrectFeedback(name);
   if (state.selected == null) return l10n.triviaTimeoutFeedback(name);
   return l10n.triviaWrongFeedback(name);
@@ -296,7 +313,3 @@ String _achievementName(AppLocalizations l10n, AchievementKind kind) =>
       AchievementKind.perfectGame => l10n.achievementPerfectGame,
       AchievementKind.tenGames => l10n.achievementTenGames,
     };
-
-/// `bulbasaur` → `Bulbasaur`
-String _capitalize(String text) =>
-    text.isEmpty ? text : text[0].toUpperCase() + text.substring(1);

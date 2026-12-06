@@ -101,6 +101,26 @@ Failure failureFromException(
   return GraphQLFailure(partial: hasData);
 }
 
+/// Versión asíncrona de [parseResponse] para parseos ejecutados en un isolate
+/// en segundo plano (`RNF-REN-03`).
+Future<T> parseResponseAsync<T>(
+  String label,
+  Future<T> Function() parse,
+) async {
+  try {
+    return await parse();
+  } on TypeError catch (error) {
+    logNetwork('$label → respuesta con forma inesperada: $error');
+    throw const GraphQLFailure();
+  } on FormatException catch (error) {
+    logNetwork('$label → respuesta con forma inesperada: $error');
+    throw const GraphQLFailure();
+  } on NoSuchMethodError catch (error) {
+    logNetwork('$label → respuesta con forma inesperada: $error');
+    throw const GraphQLFailure();
+  }
+}
+
 /// Convierte la respuesta con [parse] y traduce los errores de forma (un campo
 /// que falta o con otro tipo) a [GraphQLFailure].
 ///

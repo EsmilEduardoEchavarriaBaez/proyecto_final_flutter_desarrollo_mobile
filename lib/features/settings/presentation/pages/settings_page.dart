@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/app_settings_provider.dart';
+import '../../../../core/cache/pokemon_image_cache.dart';
 import '../../../../core/debug/outage_simulation_switch.dart';
 import '../../../../l10n/l10n.dart';
 import '../../../connectivity/presentation/widgets/connectivity_indicator.dart';
@@ -23,7 +24,10 @@ class SettingsPage extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Text(l10n.settingsAppearanceSection, style: theme.textTheme.titleMedium),
+          Text(
+            l10n.settingsAppearanceSection,
+            style: theme.textTheme.titleMedium,
+          ),
           const SizedBox(height: 12),
           SegmentedButton<ThemeMode>(
             segments: [
@@ -48,7 +52,10 @@ class SettingsPage extends ConsumerWidget {
                 notifier.setThemeMode(selection.first),
           ),
           const SizedBox(height: 24),
-          Text(l10n.settingsLanguageSection, style: theme.textTheme.titleMedium),
+          Text(
+            l10n.settingsLanguageSection,
+            style: theme.textTheme.titleMedium,
+          ),
           const SizedBox(height: 12),
           SegmentedButton<String>(
             segments: [
@@ -70,6 +77,29 @@ class SettingsPage extends ConsumerWidget {
               final value = selection.first;
               notifier.setLocaleCode(value == 'system' ? null : value);
             },
+          ),
+          const SizedBox(height: 24),
+          Text(l10n.settingsStorageSection, style: theme.textTheme.titleMedium),
+          const SizedBox(height: 8),
+          Text(
+            l10n.settingsClearImageCacheSubtitle,
+            style: theme.textTheme.bodySmall,
+          ),
+          const SizedBox(height: 12),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
+              onPressed: () async {
+                await ref.read(imageCacheServiceProvider).clear();
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text(l10n.settingsImageCacheCleared)),
+                );
+              },
+              icon: const Icon(Icons.cleaning_services_outlined),
+              label: Text(l10n.settingsClearImageCache),
+            ),
           ),
           if (kDebugMode) ...[
             const SizedBox(height: 24),

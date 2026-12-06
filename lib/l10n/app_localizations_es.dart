@@ -162,5 +162,18 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settingsLanguageEnglish => 'English';
 
   @override
+  String get settingsStorageSection => 'Almacenamiento';
+
+  @override
+  String get settingsClearImageCache => 'Limpiar caché de imágenes';
+
+  @override
+  String get settingsClearImageCacheSubtitle =>
+      'Libera las imágenes guardadas en disco (máx. 300 imágenes, 30 días)';
+
+  @override
+  String get settingsImageCacheCleared => 'Caché de imágenes limpiada.';
+
+  @override
   String get settingsDebugSection => 'Depuración';
 }

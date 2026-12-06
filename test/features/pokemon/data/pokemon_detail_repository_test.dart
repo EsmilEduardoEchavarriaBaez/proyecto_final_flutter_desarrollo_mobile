@@ -4,13 +4,13 @@ import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:proyecto_final_flutter_desarrollo_mobile/core/database/app_database.dart';
-import 'package:proyecto_final_flutter_desarrollo_mobile/core/database/tables/sync_metadata_table.dart';
 import 'package:proyecto_final_flutter_desarrollo_mobile/core/error/failures.dart';
 import 'package:proyecto_final_flutter_desarrollo_mobile/features/pokemon/data/local/pokemon_local_datasource.dart';
 import 'package:proyecto_final_flutter_desarrollo_mobile/features/pokemon/data/local/pokemon_upsert.dart';
 import 'package:proyecto_final_flutter_desarrollo_mobile/features/pokemon/data/repositories/pokemon_repository_impl.dart';
 import 'package:proyecto_final_flutter_desarrollo_mobile/features/pokemon/data/sync/sync_coordinator.dart';
 import 'package:proyecto_final_flutter_desarrollo_mobile/features/pokemon/domain/entities/pokemon_detail.dart';
+import 'package:proyecto_final_flutter_desarrollo_mobile/features/pokemon/domain/entities/sync_status.dart';
 
 import '../../../helpers/fake_pokemon_remote_datasource.dart';
 import '../../../helpers/pokeapi_fixtures.dart';
@@ -30,7 +30,12 @@ void main() {
       ..details[6] = detailFixture('charizard')
       ..details[133] = detailFixture('eevee')
       ..typeChart = typeChartFixture();
-    repository = PokemonRepositoryImpl(local, remote, SyncCoordinator());
+    repository = PokemonRepositoryImpl(
+      local,
+      remote,
+      SyncCoordinator(),
+      retryDelay: (_) async {},
+    );
 
     // La cadena de Charizard ya está en el catálogo local.
     await local.upsertAll([
@@ -153,7 +158,7 @@ void main() {
       final metadata = await local.getSyncMetadata(
         PokemonLocalDataSource.detailResourceKey(6),
       );
-      expect(metadata!.status, SyncStatus.failed);
+      expect(metadata!.status, SyncState.failed);
     });
   });
 
@@ -172,7 +177,7 @@ void main() {
       await firstDetail(6);
       await local.saveSyncMetadata(
         resourceKey: PokemonLocalDataSource.detailResourceKey(6),
-        status: SyncStatus.completed,
+        status: SyncState.completed,
         nextOffset: 0,
         lastSuccessAt: DateTime.now().subtract(const Duration(days: 2)),
       );
@@ -189,7 +194,7 @@ void main() {
       final lastSuccess = DateTime(2026, 1, 1, 9, 15);
       await local.saveSyncMetadata(
         resourceKey: PokemonLocalDataSource.detailResourceKey(6),
-        status: SyncStatus.completed,
+        status: SyncState.completed,
         nextOffset: 0,
         lastSuccessAt: lastSuccess,
       );
@@ -211,7 +216,7 @@ void main() {
       final metadata = await local.getSyncMetadata(
         PokemonLocalDataSource.detailResourceKey(6),
       );
-      expect(metadata!.status, SyncStatus.failed);
+      expect(metadata!.status, SyncState.failed);
       expect(metadata.lastSuccessAt, lastSuccess);
     });
   });

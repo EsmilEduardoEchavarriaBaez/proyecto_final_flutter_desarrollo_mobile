@@ -29,9 +29,13 @@ dependencies:
   # Estado de la red del dispositivo (indicador Online / Offline).
   connectivity_plus: ^7.3.2
 
-  # Imágenes de red con caché en disco: se ven también sin conexión.
+  # Imágenes de red con caché en disco acotada: se ven también sin conexión.
   cached_network_image: ^4.0.3
+  flutter_cache_manager: ^3.4.1
   shared_preferences: ^2.5.6
+
+  # Compartir la tarjeta infográfica de Pokémon como imagen PNG (RF-COM-01).
+  share_plus: ^11.0.0
 
 dev_dependencies:
   flutter_test:

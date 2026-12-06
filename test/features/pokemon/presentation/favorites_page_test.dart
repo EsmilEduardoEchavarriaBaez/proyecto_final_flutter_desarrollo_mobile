@@ -10,6 +10,7 @@ import '../../../helpers/fake_api_health_checker.dart';
 import '../../../helpers/fake_connectivity_repository.dart';
 import '../../../helpers/fake_favorite_repository.dart';
 import '../../../helpers/fake_pokemon_repository.dart';
+import '../../../helpers/fake_sync_repository.dart';
 import '../../../helpers/pokemon_test_data.dart';
 
 void main() {
@@ -25,6 +26,7 @@ void main() {
             FakeConnectivityRepository(),
           ),
           apiHealthCheckerProvider.overrideWithValue(FakeApiHealthChecker()),
+          syncRepositoryProvider.overrideWithValue(FakeSyncRepository()),
         ],
         child: const MaterialApp(home: FavoritesPage()),
       ),
@@ -47,6 +49,7 @@ void main() {
             FakeConnectivityRepository(),
           ),
           apiHealthCheckerProvider.overrideWithValue(FakeApiHealthChecker()),
+          syncRepositoryProvider.overrideWithValue(FakeSyncRepository()),
         ],
         child: const MaterialApp(home: FavoritesPage()),
       ),

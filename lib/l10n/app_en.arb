@@ -44,5 +44,9 @@
   "settingsLanguageSystem": "System",
   "settingsLanguageSpanish": "Español",
   "settingsLanguageEnglish": "English",
+  "settingsStorageSection": "Storage",
+  "settingsClearImageCache": "Clear image cache",
+  "settingsClearImageCacheSubtitle": "Frees cached images on disk (max 300 images, 30 days)",
+  "settingsImageCacheCleared": "Image cache cleared.",
   "settingsDebugSection": "Debug"
 }

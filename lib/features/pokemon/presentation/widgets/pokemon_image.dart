@@ -1,6 +1,8 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
+import '../../../../core/cache/pokemon_image_cache.dart';
+
 /// Imagen de un Pokémon.
 ///
 /// `CachedNetworkImage` guarda la imagen en el disco la primera vez que la
@@ -31,11 +33,15 @@ class PokemonImage extends StatelessWidget {
     // realmente se muestra para no gastar memoria de más.
     final pixelRatio = MediaQuery.devicePixelRatioOf(context);
 
+    final cacheSize = (size * pixelRatio).round();
+
     return CachedNetworkImage(
       imageUrl: url,
+      cacheManager: PokemonImageCacheManager.instance,
       width: size,
       height: size,
-      memCacheWidth: (size * pixelRatio).round(),
+      memCacheWidth: cacheSize,
+      memCacheHeight: cacheSize,
       placeholder: (context, url) => placeholder,
       errorWidget: (context, url, error) => placeholder,
     );

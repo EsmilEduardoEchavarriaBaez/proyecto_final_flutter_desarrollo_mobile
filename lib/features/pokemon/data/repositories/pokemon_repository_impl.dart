@@ -1,15 +1,19 @@
 import 'dart:async';
 
 import '../../../../core/database/app_database.dart';
-import '../../../../core/database/tables/sync_metadata_table.dart';
 import '../../../../core/error/failures.dart';
+import '../../../../core/logging/network_log.dart';
+import '../../../../core/retry/retry_with_backoff.dart';
 import '../../domain/entities/pokemon.dart';
 import '../../domain/entities/pokemon_detail.dart';
 import '../../domain/entities/pokemon_filter.dart';
+import '../../domain/entities/sync_status.dart';
 import '../../domain/repositories/pokemon_repository.dart';
 import '../local/pokemon_local_datasource.dart';
+import '../local/pokemon_upsert.dart';
 import '../mappers/pokemon_detail_mapper.dart';
 import '../mappers/pokemon_mapper.dart';
+import '../remote/dto/pokemon_dto.dart';
 import '../remote/pokemon_remote_datasource.dart';
 import '../sync/sync_coordinator.dart';
 
@@ -20,11 +24,28 @@ import '../sync/sync_coordinator.dart';
 ///   entera de los datos nuevos porque observa esa base, no porque reciba la
 ///   respuesta de la red.
 class PokemonRepositoryImpl implements PokemonRepository {
-  PokemonRepositoryImpl(this._local, this._remote, this._syncCoordinator);
+  PokemonRepositoryImpl(
+    this._local,
+    this._remote,
+    this._syncCoordinator, {
+    this.maxRetryAttempts = 3,
+    this.retryBaseDelay = const Duration(seconds: 1),
+    this.retryDelay = Future.delayed,
+    this.onRetryStateChanged,
+    this.onImagesDiscovered,
+  });
 
   final PokemonLocalDataSource _local;
   final PokemonRemoteDataSource _remote;
   final SyncCoordinator _syncCoordinator;
+  final int maxRetryAttempts;
+  final Duration retryBaseDelay;
+  final DelayFunction retryDelay;
+  final void Function(bool waiting)? onRetryStateChanged;
+
+  /// Callback opcional para precargar imágenes en caché de disco en segundo
+  /// plano conforme llegan las páginas del catálogo (PA-03, PA-10).
+  final Future<void> Function(Iterable<String> urls)? onImagesDiscovered;
 
   /// Nombre con el que se guardan los metadatos de sincronización del catálogo.
   static const String _resourceKey = 'pokemon_catalog';
@@ -59,8 +80,9 @@ class PokemonRepositoryImpl implements PokemonRepository {
   /// Detalle del Pokémon leído de la base local (OF-16).
   ///
   /// Al suscribirse, si el detalle no está guardado o ya no está vigente, se
-  /// pide a PokeAPI en segundo plano (Online-Preferred). Lo descargado se
-  /// guarda en la base y llega a la pantalla por este mismo stream.
+  /// pide a PokeAPI en segundo plano (Offline-First / stale-while-revalidate).
+  /// Lo descargado se guarda en la base y llega a la pantalla por este mismo
+  /// stream.
   ///
   /// Si la descarga falla y no hay nada guardado, el stream emite el
   /// [Failure] como error. Si ya había un detalle guardado, se sigue
@@ -99,10 +121,88 @@ class PokemonRepositoryImpl implements PokemonRepository {
     return _syncCoordinator.run(() => _downloadCatalog(force: force));
   }
 
+  /// Compara las filas locales de `pokemon_table` (y sus tipos) contra PokeAPI
+  /// y restaura cualquier fila alterada (OF-19 a OF-21, PS-12).
+  ///
+  /// El remoto siempre prevalece sobre los datos de PokeAPI; las tablas del
+  /// usuario (`favorite_table`, `trivia_result_table`, `trivia_answer_table`,
+  /// `achievement_table`) nunca se modifican ni se eliminan.
+  ///
+  /// Devuelve cuántas filas locales fueron restauradas.
   @override
   Future<int> verifyCatalogIntegrity() async {
-    // TODO 4.A2: comparar la base local con PokeAPI y restaurar filas alteradas.
-    return 0;
+    final localItems = await _local.readAllWithTypes();
+    if (localItems.isEmpty) return 0;
+
+    final localById = {for (final item in localItems) item.row.id: item};
+    var restored = 0;
+    var offset = 0;
+
+    while (true) {
+      final page = await _withRetry(
+        () => _remote.fetchPage(limit: _pageSize, offset: offset),
+      );
+      if (page.isEmpty) break;
+
+      final altered = <PokemonUpsert>[];
+      for (final dto in page) {
+        final localItem = localById[dto.id];
+        if (localItem != null && _differsFromRemote(localItem, dto)) {
+          altered.add(PokemonMapper.toUpsert(dto));
+        }
+      }
+
+      if (altered.isNotEmpty) {
+        await _local.upsertAll(altered);
+        restored += altered.length;
+      }
+
+      offset += page.length;
+      if (page.length < _pageSize) break;
+    }
+
+    return restored;
+  }
+
+  /// Compara todos los campos derivados de PokeAPI contra la fila local.
+  bool _differsFromRemote(PokemonWithTypes local, PokemonDto remote) {
+    final row = local.row;
+    if (row.dexNumber != remote.dexNumber ||
+        row.name != remote.name ||
+        row.generation != PokemonMapper.generationOf(remote.dexNumber) ||
+        row.baseTotal != remote.baseTotal ||
+        row.heightDm != remote.heightDm ||
+        row.weightHg != remote.weightHg ||
+        row.imageUrl != remote.imageUrl) {
+      return true;
+    }
+
+    final remoteTypes = [for (final t in remote.types) t.name];
+    if (local.types.length != remoteTypes.length) return true;
+    for (var i = 0; i < remoteTypes.length; i++) {
+      if (local.types[i] != remoteTypes[i]) return true;
+    }
+    return false;
+  }
+
+  /// Ejecuta [task] con backoff exponencial para errores transitorios (3.A3).
+  Future<T> _withRetry<T>(Future<T> Function() task) async {
+    try {
+      return await retryWithBackoff(
+        task,
+        maxAttempts: maxRetryAttempts,
+        baseDelay: retryBaseDelay,
+        delay: retryDelay,
+        onRetry: (attempt, wait, error) {
+          logNetwork(
+            'reintento #$attempt en ${wait.inMilliseconds} ms tras $error',
+          );
+          onRetryStateChanged?.call(true);
+        },
+      );
+    } finally {
+      onRetryStateChanged?.call(false);
+    }
   }
 
   @override
@@ -118,19 +218,30 @@ class PokemonRepositoryImpl implements PokemonRepository {
 
     // Una sincronización que no terminó se reanuda donde se quedó; una que
     // terminó se repite desde el principio.
-    final lastSyncCompleted = metadata?.status == SyncStatus.completed;
+    final lastSyncCompleted = metadata?.status == SyncState.completed;
     var offset = lastSyncCompleted ? 0 : metadata?.nextOffset ?? 0;
 
     try {
       while (true) {
         await _local.saveSyncMetadata(
           resourceKey: _resourceKey,
-          status: SyncStatus.syncing,
+          status: SyncState.syncing,
           nextOffset: offset,
         );
 
-        final page = await _remote.fetchPage(limit: _pageSize, offset: offset);
+        final page = await _withRetry(
+          () => _remote.fetchPage(limit: _pageSize, offset: offset),
+        );
         await _local.upsertAll(page.map(PokemonMapper.toUpsert).toList());
+        final prefetch = onImagesDiscovered;
+        if (prefetch != null) {
+          final urls = [
+            for (final dto in page)
+              if (dto.imageUrl != null && dto.imageUrl!.isNotEmpty)
+                dto.imageUrl!,
+          ];
+          if (urls.isNotEmpty) unawaited(prefetch(urls));
+        }
         offset += page.length;
 
         // Una página incompleta significa que ya no quedan más Pokémon.
@@ -139,7 +250,7 @@ class PokemonRepositoryImpl implements PokemonRepository {
 
       await _local.saveSyncMetadata(
         resourceKey: _resourceKey,
-        status: SyncStatus.completed,
+        status: SyncState.completed,
         nextOffset: 0,
         lastSuccessAt: DateTime.now(),
       );
@@ -148,7 +259,7 @@ class PokemonRepositoryImpl implements PokemonRepository {
       // guardado en la base local no se toca.
       await _local.saveSyncMetadata(
         resourceKey: _resourceKey,
-        status: SyncStatus.failed,
+        status: SyncState.failed,
         nextOffset: offset,
       );
       rethrow;
@@ -158,7 +269,7 @@ class PokemonRepositoryImpl implements PokemonRepository {
   /// Indica si la descarga terminó bien y todavía está vigente.
   bool _isUpToDate(SyncMetadataRow? metadata) {
     final lastSuccessAt = metadata?.lastSuccessAt;
-    if (metadata?.status != SyncStatus.completed || lastSuccessAt == null) {
+    if (metadata?.status != SyncState.completed || lastSuccessAt == null) {
       return false;
     }
     return DateTime.now().difference(lastSuccessAt) < _maxAge;
@@ -205,7 +316,7 @@ class PokemonRepositoryImpl implements PokemonRepository {
       // Los matchups del detalle se calculan con la tabla de tipos.
       await _ensureTypeChart();
 
-      final dto = await _remote.fetchDetail(id);
+      final dto = await _withRetry(() => _remote.fetchDetail(id));
       // PokeAPI respondió, pero sin ese Pokémon.
       if (dto == null) throw const GraphQLFailure();
 
@@ -214,7 +325,7 @@ class PokemonRepositoryImpl implements PokemonRepository {
       // El fallo queda registrado; el detalle guardado antes no se toca.
       await _local.saveSyncMetadata(
         resourceKey: PokemonLocalDataSource.detailResourceKey(id),
-        status: SyncStatus.failed,
+        status: SyncState.failed,
         nextOffset: 0,
       );
       rethrow;
@@ -235,9 +346,9 @@ class PokemonRepositoryImpl implements PokemonRepository {
     final metadata = await _local.getSyncMetadata(
       PokemonLocalDataSource.typeChartResourceKey,
     );
-    if (metadata?.status == SyncStatus.completed) return;
+    if (metadata?.status == SyncState.completed) return;
 
-    final chart = await _remote.fetchTypeChart();
+    final chart = await _withRetry(_remote.fetchTypeChart);
     final rows = PokemonDetailMapper.typeChartToRows(chart);
     await _local.saveTypeChart(types: rows.types, matchups: rows.matchups);
   }

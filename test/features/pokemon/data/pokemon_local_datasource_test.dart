@@ -2,9 +2,9 @@ import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:proyecto_final_flutter_desarrollo_mobile/core/database/app_database.dart';
-import 'package:proyecto_final_flutter_desarrollo_mobile/core/database/tables/sync_metadata_table.dart';
 import 'package:proyecto_final_flutter_desarrollo_mobile/features/pokemon/data/local/pokemon_local_datasource.dart';
 import 'package:proyecto_final_flutter_desarrollo_mobile/features/pokemon/data/local/pokemon_upsert.dart';
+import 'package:proyecto_final_flutter_desarrollo_mobile/features/pokemon/domain/entities/sync_status.dart';
 
 void main() {
   late AppDatabase db;
@@ -75,18 +75,18 @@ void main() {
     final lastSuccess = DateTime(2026, 11, 1);
     await dataSource.saveSyncMetadata(
       resourceKey: 'pokemon_catalog',
-      status: SyncStatus.completed,
+      status: SyncState.completed,
       nextOffset: 0,
       lastSuccessAt: lastSuccess,
     );
     await dataSource.saveSyncMetadata(
       resourceKey: 'pokemon_catalog',
-      status: SyncStatus.failed,
+      status: SyncState.failed,
       nextOffset: 50,
     );
 
     final metadata = await dataSource.getSyncMetadata('pokemon_catalog');
-    expect(metadata!.status, SyncStatus.failed);
+    expect(metadata!.status, SyncState.failed);
     expect(metadata.nextOffset, 50);
     expect(metadata.lastSuccessAt, lastSuccess);
   });

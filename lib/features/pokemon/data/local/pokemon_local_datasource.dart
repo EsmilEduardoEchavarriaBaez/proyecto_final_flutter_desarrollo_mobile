@@ -1,8 +1,8 @@
 import 'package:drift/drift.dart';
 
 import '../../../../core/database/app_database.dart';
-import '../../../../core/database/tables/sync_metadata_table.dart';
 import '../../domain/entities/pokemon_filter.dart';
+import '../../domain/entities/sync_status.dart';
 import 'pokemon_detail_record.dart';
 import 'pokemon_detail_upsert.dart';
 import 'pokemon_upsert.dart';
@@ -176,6 +176,19 @@ class PokemonLocalDataSource {
     return query.map((row) => row.read(amount) ?? 0).getSingle();
   }
 
+  /// Observa la cantidad de Pokémon guardados localmente.
+  Stream<int> watchCount() {
+    final amount = _db.pokemonTable.id.count();
+    final query = _db.selectOnly(_db.pokemonTable)..addColumns([amount]);
+    return query.map((row) => row.read(amount) ?? 0).watchSingle();
+  }
+
+  /// Lectura puntual de todo el catálogo local con sus tipos ordenados, para
+  /// verificar integridad contra PokeAPI (OF-19).
+  Future<List<PokemonWithTypes>> readAllWithTypes() {
+    return watchAll().first;
+  }
+
   // ---------------------------------------------------------------------------
   // Detalle
   // ---------------------------------------------------------------------------
@@ -243,7 +256,7 @@ class PokemonLocalDataSource {
 
       await saveSyncMetadata(
         resourceKey: detailResourceKey(id),
-        status: SyncStatus.completed,
+        status: SyncState.completed,
         nextOffset: 0,
         lastSuccessAt: DateTime.now(),
       );
@@ -528,7 +541,7 @@ class PokemonLocalDataSource {
       });
       await saveSyncMetadata(
         resourceKey: typeChartResourceKey,
-        status: SyncStatus.completed,
+        status: SyncState.completed,
         nextOffset: 0,
         lastSuccessAt: DateTime.now(),
       );
@@ -546,13 +559,20 @@ class PokemonLocalDataSource {
     return query.getSingleOrNull();
   }
 
+  /// Observa los metadatos de sincronización del recurso en tiempo real.
+  Stream<SyncMetadataRow?> watchSyncMetadata(String resourceKey) {
+    final query = _db.select(_db.syncMetadataTable)
+      ..where((table) => table.resourceKey.equals(resourceKey));
+    return query.watchSingleOrNull();
+  }
+
   /// Guarda el estado de la sincronización del recurso.
   ///
   /// Si no se pasa [lastSuccessAt], la fecha guardada no se modifica: una
   /// sincronización fallida no borra la fecha de la última exitosa.
   Future<void> saveSyncMetadata({
     required String resourceKey,
-    required SyncStatus status,
+    required SyncState status,
     required int nextOffset,
     DateTime? lastSuccessAt,
   }) {

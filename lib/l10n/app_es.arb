@@ -102,5 +102,9 @@
   "settingsLanguageSystem": "Sistema",
   "settingsLanguageSpanish": "Español",
   "settingsLanguageEnglish": "English",
+  "settingsStorageSection": "Almacenamiento",
+  "settingsClearImageCache": "Limpiar caché de imágenes",
+  "settingsClearImageCacheSubtitle": "Libera las imágenes guardadas en disco (máx. 300 imágenes, 30 días)",
+  "settingsImageCacheCleared": "Caché de imágenes limpiada.",
   "settingsDebugSection": "Depuración"
 }

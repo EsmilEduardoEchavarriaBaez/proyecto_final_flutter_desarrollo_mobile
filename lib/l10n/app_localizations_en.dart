@@ -161,5 +161,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsLanguageEnglish => 'English';
 
   @override
+  String get settingsStorageSection => 'Storage';
+
+  @override
+  String get settingsClearImageCache => 'Clear image cache';
+
+  @override
+  String get settingsClearImageCacheSubtitle =>
+      'Frees cached images on disk (max 300 images, 30 days)';
+
+  @override
+  String get settingsImageCacheCleared => 'Image cache cleared.';
+
+  @override
   String get settingsDebugSection => 'Debug';
 }

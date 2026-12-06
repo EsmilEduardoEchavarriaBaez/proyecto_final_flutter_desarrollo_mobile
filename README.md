@@ -265,13 +265,33 @@ válidos.
 
 
 
+## Trivia y logros
+
+La trivia funciona completamente sin conexión sobre el catálogo guardado en la base local (`TriviaScoring` en `lib/features/pokemon/domain/trivia/trivia_scoring.dart`):
+
+- **Umbral mínimo para jugar (`RF-TRV-05`):** se requieren al menos **20 Pokémon** descargados en la base local; si hay menos, la pantalla muestra un mensaje explicativo.
+- **Formato de partida (`RF-TRV-01`, `RF-TRV-02`):** silueta oculta con `ColorFiltered` (se revela al responder), 4 opciones por pregunta y temporizador de **15 segundos** por pregunta.
+- **Puntuación (`RF-TRV-02`):**
+  - Respuesta incorrecta o tiempo agotado: **0 puntos**.
+  - Respuesta correcta: **100 puntos base** + bono de rapidez de hasta **50 puntos** proporcionales al tiempo restante (`100 + round(50 * restante / 15 s)`).
+- **Umbrales de logros (`RF-TRV-04`):**
+
+| Logro | Condición de desbloqueo |
+|---|---|
+| `firstGame` | Completar al menos **1 partida** (`gamesPlayed >= 1`) |
+| `fiveInARow` | Alcanzar una racha de **5 aciertos seguidos** (`longestStreak >= 5`) |
+| `perfectGame` | Acertar **todas las preguntas** de la partida (`correctAnswers == totalQuestions`) |
+| `tenGames` | Completar **10 partidas** (`gamesPlayed >= 10`) |
+
+- **Internacionalización (`RF-TRV-06`, `RF-COM-05`):** textos disponibles en español (`lib/l10n/app_es.arb`) e inglés (`lib/l10n/app_en.arb`), configurables desde Ajustes junto al tema claro/oscuro/sistema (`RF-COM-06`). La persistencia de filtros y preferencias está documentada en [ADR 0003](docs/adr/0003-persistencia-de-filtros-y-preferencias.md).
+
+## Declaración de uso de IA (§17.6)
+
+Durante el desarrollo se utilizaron asistentes de IA como apoyo para revisión de arquitectura, generación de esqueletos de pruebas unitarias/de widget, auditoría de requisitos y redacción de documentación técnica. Todo el código integrado fue revisado, probado (`flutter analyze`, `flutter test` y `test/architecture_test.dart`) y comprendido por los integrantes del equipo.
+
 ## Pendiente para la entrega final
 
-- Pantalla de detalle completo.
-- Favoritos (la tabla ya existe; falta la funcionalidad).
-- Búsqueda y filtros.
-- Trivia.
-- Restauración de datos alterados.
-- Reintentos automáticos con *backoff*.
-- Estados «Servicio no disponible» y «Sincronizando» en el indicador.
-- Funcionalidades complementarias y accesibilidad.
+- Restauración de datos alterados remoto → local (`OF-19` a `OF-21`).
+- Reintentos automáticos con *backoff* integrados en el motor de sincronización y disparadores periódicos/reconexión.
+- Implementación en Drift de `TriviaRepository`.
+- Funcionalidades complementarias opcionales (tarjeta compartible) y ensayo final `PA-01` a `PA-16`.

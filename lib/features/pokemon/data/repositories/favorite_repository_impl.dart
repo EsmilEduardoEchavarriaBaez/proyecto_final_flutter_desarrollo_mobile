@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 import '../../../../core/database/app_database.dart';
 import '../../domain/entities/pokemon.dart';
 import '../../domain/repositories/favorite_repository.dart';
+import '../mappers/pokemon_mapper.dart';
 
 /// Favoritos guardados en `favorite_table` (RF-FAV-01 a RF-FAV-04).
 ///
@@ -55,13 +56,7 @@ class FavoriteRepositoryImpl implements FavoriteRepository {
       }
       return [
         for (final entry in grouped.values)
-          Pokemon(
-            id: entry.row.id,
-            dexNumber: entry.row.dexNumber,
-            name: entry.row.name,
-            types: entry.types,
-            imageUrl: entry.row.imageUrl,
-          ),
+          PokemonMapper.toEntity(entry.row, entry.types),
       ];
     });
   }

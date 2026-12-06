@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:proyecto_final_flutter_desarrollo_mobile/features/pokemon/domain/entities/pokemon.dart';
 import 'package:proyecto_final_flutter_desarrollo_mobile/features/pokemon/domain/entities/pokemon_detail.dart';
 import 'package:proyecto_final_flutter_desarrollo_mobile/features/pokemon/domain/entities/pokemon_filter.dart';
+import 'package:proyecto_final_flutter_desarrollo_mobile/features/pokemon/domain/filter/pokemon_filter_rules.dart';
 import 'package:proyecto_final_flutter_desarrollo_mobile/features/pokemon/domain/repositories/pokemon_repository.dart';
 
 /// Repositorio falso para pruebas de presentación y de sincronización.
@@ -26,6 +27,12 @@ class FakePokemonRepository implements PokemonRepository {
 
   /// Si no es `null`, [syncCatalog] lanza este error.
   Object? syncError;
+
+  /// Si no es `null`, [watchDetail] emite este error.
+  Object? detailError;
+
+  /// Cantidad de veces que se suscribieron a [watchDetail].
+  int detailCalls = 0;
 
   /// Reemplaza el catálogo y avisa a los suscriptores.
   void setPokemon(List<Pokemon> pokemon) {
@@ -56,8 +63,14 @@ class FakePokemonRepository implements PokemonRepository {
 
   @override
   Stream<PokemonDetail?> watchDetail(int id) {
+    detailCalls++;
     return Stream.multi((controller) {
-      controller.add(_details[id]);
+      final error = detailError;
+      if (error != null) {
+        controller.addError(error);
+      } else {
+        controller.add(_details[id]);
+      }
       controller.close();
     });
   }
@@ -76,30 +89,8 @@ class FakePokemonRepository implements PokemonRepository {
   @override
   Future<int> countLocal() async => _pokemon.length;
 
-  /// Aplica búsqueda por nombre y filtro por tipo, igual que el contrato.
-  ///
-  /// La generación no se filtra aquí: la entidad `Pokemon` no la contiene.
+  /// Aplica búsqueda, filtros y orden usando las reglas del dominio.
   List<Pokemon> _applyFilter(List<Pokemon> items, PokemonFilter filter) {
-    final query = filter.nameQuery.trim().toLowerCase();
-
-    final result = items.where((pokemon) {
-      final matchesName =
-          query.isEmpty || pokemon.name.toLowerCase().contains(query);
-      final matchesType =
-          filter.types.isEmpty || pokemon.types.any(filter.types.contains);
-      return matchesName && matchesType;
-    }).toList();
-
-    switch (filter.sort) {
-      case PokemonSort.number:
-        result.sort((a, b) => a.dexNumber.compareTo(b.dexNumber));
-      case PokemonSort.name:
-        result.sort((a, b) => a.name.compareTo(b.name));
-      case PokemonSort.baseTotal:
-        // La entidad `Pokemon` no tiene total base; se mantiene el orden original.
-        break;
-    }
-
-    return List.unmodifiable(result);
+    return List.unmodifiable(applyFilter(items, filter));
   }
 }

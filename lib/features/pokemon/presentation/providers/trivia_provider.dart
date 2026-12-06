@@ -14,6 +14,7 @@ import '../../pokemon_dependencies.dart';
 final triviaRandomProvider = Provider<Random>((ref) => Random());
 
 const int triviaQuestionCount = 10;
+const List<int> triviaQuestionOptions = [5, 10];
 
 /// Pausa para mostrar la respuesta antes de pasar a la siguiente pregunta.
 const Duration triviaFeedbackDelay = Duration(milliseconds: 1500);
@@ -63,6 +64,7 @@ class TriviaState {
     TriviaPhase? phase,
     TriviaQuestion? question,
     int? questionNumber,
+    int? totalQuestions,
     int? score,
     int? correctAnswers,
     int? secondsLeft,
@@ -77,7 +79,7 @@ class TriviaState {
       phase: phase ?? this.phase,
       question: question ?? this.question,
       questionNumber: questionNumber ?? this.questionNumber,
-      totalQuestions: totalQuestions,
+      totalQuestions: totalQuestions ?? this.totalQuestions,
       score: score ?? this.score,
       correctAnswers: correctAnswers ?? this.correctAnswers,
       secondsLeft: secondsLeft ?? this.secondsLeft,
@@ -106,9 +108,16 @@ class TriviaNotifier extends Notifier<TriviaState> {
     return const TriviaState();
   }
 
+  /// Cambia la cantidad de preguntas (5 o 10) antes de iniciar una partida.
+  void setQuestionCount(int count) {
+    if (!triviaQuestionOptions.contains(count)) return;
+    state = state.copyWith(totalQuestions: count);
+  }
+
   /// Empieza una partida nueva con los Pokémon guardados.
-  Future<void> start() async {
+  Future<void> start({int? questionCount}) async {
     _cancelTimers();
+    final targetCount = questionCount ?? state.totalQuestions;
     final pokemon = await ref
         .read(pokemonRepositoryProvider)
         .watchPokemon(const PokemonFilter())
@@ -116,19 +125,21 @@ class TriviaNotifier extends Notifier<TriviaState> {
 
     final game = TriviaGame.start(
       pokemon: pokemon,
-      questionCount: triviaQuestionCount,
+      questionCount: targetCount,
       random: ref.read(triviaRandomProvider),
     );
 
     if (game == null) {
       state = TriviaState(
         phase: TriviaPhase.insufficient,
+        totalQuestions: targetCount,
         localCount: pokemon.length,
       );
       return;
     }
 
     _game = game;
+    state = state.copyWith(totalQuestions: targetCount);
     _showQuestion();
   }
 

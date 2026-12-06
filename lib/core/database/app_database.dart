@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
+import '../../features/pokemon/domain/entities/sync_status.dart';
 import 'tables/ability_table.dart';
 import 'tables/achievement_table.dart';
 import 'tables/egg_group_table.dart';

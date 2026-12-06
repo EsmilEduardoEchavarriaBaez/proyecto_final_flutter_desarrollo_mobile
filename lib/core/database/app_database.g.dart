@@ -5299,14 +5299,14 @@ class $SyncMetadataTableTable extends SyncMetadataTable
     requiredDuringInsert: true,
   );
   @override
-  late final GeneratedColumnWithTypeConverter<SyncStatus, String> status =
+  late final GeneratedColumnWithTypeConverter<SyncState, String> status =
       GeneratedColumn<String>(
         'status',
         aliasedName,
         false,
         type: DriftSqlType.string,
         requiredDuringInsert: true,
-      ).withConverter<SyncStatus>($SyncMetadataTableTable.$converterstatus);
+      ).withConverter<SyncState>($SyncMetadataTableTable.$converterstatus);
   static const VerificationMeta _nextOffsetMeta = const VerificationMeta(
     'nextOffset',
   );
@@ -5411,16 +5411,16 @@ class $SyncMetadataTableTable extends SyncMetadataTable
     return $SyncMetadataTableTable(attachedDatabase, alias);
   }
 
-  static JsonTypeConverter2<SyncStatus, String, String> $converterstatus =
-      const EnumNameConverter<SyncStatus>(SyncStatus.values);
+  static JsonTypeConverter2<SyncState, String, String> $converterstatus =
+      const EnumNameConverter<SyncState>(SyncState.values);
 }
 
 class SyncMetadataRow extends DataClass implements Insertable<SyncMetadataRow> {
   /// Nombre del recurso sincronizado. Ejemplo: `pokemon_catalog`.
   final String resourceKey;
 
-  /// Drift lo guarda como texto, con el nombre del valor del enum.
-  final SyncStatus status;
+  /// Drift lo guarda como texto, con el nombre del valor único [SyncState].
+  final SyncState status;
 
   /// Posición del catálogo desde la que debe continuar la descarga.
   final int nextOffset;
@@ -5489,7 +5489,7 @@ class SyncMetadataRow extends DataClass implements Insertable<SyncMetadataRow> {
 
   SyncMetadataRow copyWith({
     String? resourceKey,
-    SyncStatus? status,
+    SyncState? status,
     int? nextOffset,
     Value<DateTime?> lastSuccessAt = const Value.absent(),
   }) => SyncMetadataRow(
@@ -5541,7 +5541,7 @@ class SyncMetadataRow extends DataClass implements Insertable<SyncMetadataRow> {
 
 class SyncMetadataTableCompanion extends UpdateCompanion<SyncMetadataRow> {
   final Value<String> resourceKey;
-  final Value<SyncStatus> status;
+  final Value<SyncState> status;
   final Value<int> nextOffset;
   final Value<DateTime?> lastSuccessAt;
   final Value<int> rowid;
@@ -5554,7 +5554,7 @@ class SyncMetadataTableCompanion extends UpdateCompanion<SyncMetadataRow> {
   });
   SyncMetadataTableCompanion.insert({
     required String resourceKey,
-    required SyncStatus status,
+    required SyncState status,
     this.nextOffset = const Value.absent(),
     this.lastSuccessAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -5578,7 +5578,7 @@ class SyncMetadataTableCompanion extends UpdateCompanion<SyncMetadataRow> {
 
   SyncMetadataTableCompanion copyWith({
     Value<String>? resourceKey,
-    Value<SyncStatus>? status,
+    Value<SyncState>? status,
     Value<int>? nextOffset,
     Value<DateTime?>? lastSuccessAt,
     Value<int>? rowid,
@@ -12648,7 +12648,7 @@ typedef $$FavoriteTableTableProcessedTableManager =
 typedef $$SyncMetadataTableTableCreateCompanionBuilder =
     SyncMetadataTableCompanion Function({
       required String resourceKey,
-      required SyncStatus status,
+      required SyncState status,
       Value<int> nextOffset,
       Value<DateTime?> lastSuccessAt,
       Value<int> rowid,
@@ -12656,7 +12656,7 @@ typedef $$SyncMetadataTableTableCreateCompanionBuilder =
 typedef $$SyncMetadataTableTableUpdateCompanionBuilder =
     SyncMetadataTableCompanion Function({
       Value<String> resourceKey,
-      Value<SyncStatus> status,
+      Value<SyncState> status,
       Value<int> nextOffset,
       Value<DateTime?> lastSuccessAt,
       Value<int> rowid,
@@ -12676,7 +12676,7 @@ class $$SyncMetadataTableTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnWithTypeConverterFilters<SyncStatus, SyncStatus, String> get status =>
+  ColumnWithTypeConverterFilters<SyncState, SyncState, String> get status =>
       $composableBuilder(
         column: $table.status,
         builder: (column) => ColumnWithTypeConverterFilters(column),
@@ -12737,7 +12737,7 @@ class $$SyncMetadataTableTableAnnotationComposer
     builder: (column) => column,
   );
 
-  GeneratedColumnWithTypeConverter<SyncStatus, String> get status =>
+  GeneratedColumnWithTypeConverter<SyncState, String> get status =>
       $composableBuilder(column: $table.status, builder: (column) => column);
 
   GeneratedColumn<int> get nextOffset => $composableBuilder(
@@ -12792,7 +12792,7 @@ class $$SyncMetadataTableTableTableManager
           updateCompanionCallback:
               ({
                 Value<String> resourceKey = const Value.absent(),
-                Value<SyncStatus> status = const Value.absent(),
+                Value<SyncState> status = const Value.absent(),
                 Value<int> nextOffset = const Value.absent(),
                 Value<DateTime?> lastSuccessAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -12806,7 +12806,7 @@ class $$SyncMetadataTableTableTableManager
           createCompanionCallback:
               ({
                 required String resourceKey,
-                required SyncStatus status,
+                required SyncState status,
                 Value<int> nextOffset = const Value.absent(),
                 Value<DateTime?> lastSuccessAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
