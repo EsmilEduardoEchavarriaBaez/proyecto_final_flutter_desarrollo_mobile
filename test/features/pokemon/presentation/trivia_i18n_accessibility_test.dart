@@ -10,6 +10,7 @@ import 'package:proyecto_final_flutter_desarrollo_mobile/l10n/l10n.dart';
 import '../../../helpers/fake_api_health_checker.dart';
 import '../../../helpers/fake_connectivity_repository.dart';
 import '../../../helpers/fake_pokemon_repository.dart';
+import '../../../helpers/fake_sync_repository.dart';
 
 void main() {
   Widget wrapTrivia({
@@ -23,6 +24,7 @@ void main() {
           FakeConnectivityRepository(),
         ),
         apiHealthCheckerProvider.overrideWithValue(FakeApiHealthChecker()),
+        syncRepositoryProvider.overrideWithValue(FakeSyncRepository()),
       ],
       child: MaterialApp(
         locale: locale,

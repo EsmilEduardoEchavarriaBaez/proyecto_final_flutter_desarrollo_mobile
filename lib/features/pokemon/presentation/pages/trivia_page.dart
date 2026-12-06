@@ -29,6 +29,8 @@ class TriviaPage extends ConsumerWidget {
       ),
       body: switch (state.phase) {
         TriviaPhase.idle => _Intro(
+          questionCount: state.totalQuestions,
+          onQuestionCountChanged: notifier.setQuestionCount,
           onStart: notifier.start,
           onRanking: () => _openRanking(context),
         ),
@@ -54,8 +56,15 @@ void _openRanking(BuildContext context) {
 }
 
 class _Intro extends StatelessWidget {
-  const _Intro({required this.onStart, required this.onRanking});
+  const _Intro({
+    required this.questionCount,
+    required this.onQuestionCountChanged,
+    required this.onStart,
+    required this.onRanking,
+  });
 
+  final int questionCount;
+  final ValueChanged<int> onQuestionCountChanged;
   final Future<void> Function() onStart;
   final VoidCallback onRanking;
 
@@ -66,12 +75,22 @@ class _Intro extends StatelessWidget {
       icon: Icons.quiz,
       title: l10n.triviaIntroTitle,
       message: l10n.triviaIntroMessage(
-        triviaQuestionCount,
+        questionCount,
         TriviaScoring.timePerQuestion.inSeconds,
       ),
       action: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          SegmentedButton<int>(
+            segments: [
+              for (final count in triviaQuestionOptions)
+                ButtonSegment(value: count, label: Text('$count')),
+            ],
+            selected: {questionCount},
+            onSelectionChanged: (selection) =>
+                onQuestionCountChanged(selection.first),
+          ),
+          const SizedBox(height: 16),
           FilledButton(onPressed: onStart, child: Text(l10n.triviaStart)),
           const SizedBox(height: 8),
           TextButton(onPressed: onRanking, child: Text(l10n.triviaViewRanking)),

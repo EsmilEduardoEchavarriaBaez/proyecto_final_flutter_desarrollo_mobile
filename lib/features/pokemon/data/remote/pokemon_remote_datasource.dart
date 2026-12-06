@@ -1,3 +1,5 @@
+import 'dart:isolate';
+
 import 'package:graphql/client.dart';
 
 import '../../../../core/error/failures.dart';
@@ -10,7 +12,8 @@ import 'pokemon_queries.dart';
 ///
 /// Es la única clase de la funcionalidad que hace peticiones de red. Cada
 /// método lanza un [Failure] si la petición falla o la respuesta no es válida
-/// (ver `runPokeApiQuery`).
+/// (ver `runPokeApiQuery`). El parseo JSON → DTO se ejecuta en un isolate en
+/// segundo plano (`Isolate.run`) para no bloquear la interfaz (`RNF-REN-03`).
 class PokemonRemoteDataSource {
   PokemonRemoteDataSource(this._client, {bool Function()? isOutageSimulated})
     : _isOutageSimulated = isOutageSimulated ?? (() => false);
@@ -33,12 +36,10 @@ class PokemonRemoteDataSource {
       variables: {'limit': limit, 'offset': offset},
       isOutageSimulated: _isOutageSimulated,
     );
-    return parseResponse(label, () {
-      return [
-        for (final row in data['pokemon'] as List<dynamic>)
-          PokemonDto.fromJson(row as Map<String, dynamic>),
-      ];
-    });
+    return parseResponseAsync(
+      label,
+      () => Isolate.run(() => _parsePokemonPage(data)),
+    );
   }
 
   /// Pide el detalle completo de un Pokémon. Devuelve `null` si PokeAPI no
@@ -52,11 +53,10 @@ class PokemonRemoteDataSource {
       variables: {'id': id},
       isOutageSimulated: _isOutageSimulated,
     );
-    return parseResponse(label, () {
-      final rows = data['pokemon'] as List<dynamic>;
-      if (rows.isEmpty) return null;
-      return PokemonDetailDto.fromJson(rows.first as Map<String, dynamic>);
-    });
+    return parseResponseAsync(
+      label,
+      () => Isolate.run(() => _parsePokemonDetail(data)),
+    );
   }
 
   /// Pide la tabla de efectividad entre tipos.
@@ -68,6 +68,22 @@ class PokemonRemoteDataSource {
       label: label,
       isOutageSimulated: _isOutageSimulated,
     );
-    return parseResponse(label, () => TypeChartDto.fromJson(data));
+    return parseResponseAsync(
+      label,
+      () => Isolate.run(() => TypeChartDto.fromJson(data)),
+    );
   }
+}
+
+List<PokemonDto> _parsePokemonPage(Map<String, dynamic> data) {
+  return [
+    for (final row in data['pokemon'] as List<dynamic>)
+      PokemonDto.fromJson(row as Map<String, dynamic>),
+  ];
+}
+
+PokemonDetailDto? _parsePokemonDetail(Map<String, dynamic> data) {
+  final rows = data['pokemon'] as List<dynamic>;
+  if (rows.isEmpty) return null;
+  return PokemonDetailDto.fromJson(rows.first as Map<String, dynamic>);
 }

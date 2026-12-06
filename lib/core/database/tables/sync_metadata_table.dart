@@ -1,16 +1,6 @@
 import 'package:drift/drift.dart';
 
-/// Estado de la última sincronización de un recurso.
-enum SyncStatus {
-  /// Hay una descarga en curso (o quedó a medias porque la app se cerró).
-  syncing,
-
-  /// La última descarga terminó bien.
-  completed,
-
-  /// La última descarga falló.
-  failed,
-}
+import '../../../features/pokemon/domain/entities/sync_status.dart';
 
 /// Metadatos de sincronización: una fila por cada recurso que se descarga.
 ///
@@ -21,8 +11,8 @@ class SyncMetadataTable extends Table {
   /// Nombre del recurso sincronizado. Ejemplo: `pokemon_catalog`.
   TextColumn get resourceKey => text()();
 
-  /// Drift lo guarda como texto, con el nombre del valor del enum.
-  TextColumn get status => textEnum<SyncStatus>()();
+  /// Drift lo guarda como texto, con el nombre del valor único [SyncState].
+  TextColumn get status => textEnum<SyncState>()();
 
   /// Posición del catálogo desde la que debe continuar la descarga.
   IntColumn get nextOffset => integer().withDefault(const Constant(0))();

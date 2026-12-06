@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import '../../../../core/database/app_database.dart';
-import '../../../../core/database/tables/sync_metadata_table.dart';
 import '../../../../core/network/api_health_checker.dart';
 import '../../../connectivity/domain/entities/connectivity_status.dart';
 import '../../../connectivity/domain/repositories/connectivity_repository.dart';
@@ -126,12 +125,7 @@ class SyncRepositoryImpl implements SyncRepository {
   }) {
     final state = waitingRetry
         ? SyncState.waitingRetry
-        : switch (metadata?.status) {
-            SyncStatus.syncing => SyncState.syncing,
-            SyncStatus.completed => SyncState.completed,
-            SyncStatus.failed => SyncState.failed,
-            null => SyncState.idle,
-          };
+        : (metadata?.status ?? SyncState.idle);
 
     final isPartial =
         state != SyncState.completed &&

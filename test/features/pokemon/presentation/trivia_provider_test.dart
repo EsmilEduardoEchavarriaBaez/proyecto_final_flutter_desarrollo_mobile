@@ -37,6 +37,7 @@ class _FakePokemonRepository implements PokemonRepository {
 class _FakeTriviaRepository implements TriviaRepository {
   final saved = <TriviaResult>[];
   final unlocked = <AchievementKind>[];
+  bool failOnSave = false;
 
   @override
   Stream<List<TriviaResult>> watchRanking({int limit = 10}) =>
@@ -49,7 +50,10 @@ class _FakeTriviaRepository implements TriviaRepository {
   ]);
 
   @override
-  Future<void> saveResult(TriviaResult result) async => saved.add(result);
+  Future<void> saveResult(TriviaResult result) async {
+    if (failOnSave) throw StateError('error al guardar');
+    saved.add(result);
+  }
 
   @override
   Future<void> unlock(AchievementKind kind) async => unlocked.add(kind);
@@ -57,7 +61,7 @@ class _FakeTriviaRepository implements TriviaRepository {
 
 List<Pokemon> _catalog(int count) => List.generate(
   count,
-      (i) => Pokemon(
+  (i) => Pokemon(
     id: i + 1,
     dexNumber: i + 1,
     name: 'pokemon$i',
@@ -65,10 +69,7 @@ List<Pokemon> _catalog(int count) => List.generate(
   ),
 );
 
-ProviderContainer _container(
-    List<Pokemon> items,
-    TriviaRepository trivia,
-    ) {
+ProviderContainer _container(List<Pokemon> items, TriviaRepository trivia) {
   return ProviderContainer(
     overrides: [
       pokemonRepositoryProvider.overrideWithValue(
@@ -82,8 +83,8 @@ ProviderContainer _container(
 
 void main() {
   testWidgets('con menos de 20 Pokémon muestra estado insuficiente', (
-      tester,
-      ) async {
+    tester,
+  ) async {
     final container = _container(_catalog(5), _FakeTriviaRepository());
     addTearDown(container.dispose);
 
@@ -139,8 +140,8 @@ void main() {
   });
 
   testWidgets('una partida completa guarda el resultado y los logros', (
-      tester,
-      ) async {
+    tester,
+  ) async {
     final trivia = _FakeTriviaRepository();
     final container = _container(_catalog(20), trivia);
     addTearDown(container.dispose);
@@ -152,7 +153,9 @@ void main() {
 
     for (var i = 0; i < triviaQuestionCount; i++) {
       notifier.answer(container.read(triviaProvider).question!.answer);
-      await tester.pump(triviaFeedbackDelay + const Duration(milliseconds: 100));
+      await tester.pump(
+        triviaFeedbackDelay + const Duration(milliseconds: 100),
+      );
     }
     await tester.pump();
 
@@ -167,12 +170,15 @@ void main() {
   });
 
   testWidgets('si el guardado falla, la partida muestra el resultado', (
-      tester,
-      ) async {
+    tester,
+  ) async {
     final container = ProviderContainer(
       overrides: [
         pokemonRepositoryProvider.overrideWithValue(
           _FakePokemonRepository(_catalog(20)),
+        ),
+        triviaRepositoryProvider.overrideWithValue(
+          _FakeTriviaRepository()..failOnSave = true,
         ),
         triviaRandomProvider.overrideWithValue(Random(1)),
       ],
@@ -186,7 +192,9 @@ void main() {
 
     for (var i = 0; i < triviaQuestionCount; i++) {
       notifier.answer(container.read(triviaProvider).question!.answer);
-      await tester.pump(triviaFeedbackDelay + const Duration(milliseconds: 100));
+      await tester.pump(
+        triviaFeedbackDelay + const Duration(milliseconds: 100),
+      );
     }
     await tester.pump();
 
@@ -210,7 +218,9 @@ void main() {
 
     for (var i = 0; i < triviaQuestionCount; i++) {
       notifier.answer(container.read(triviaProvider).question!.answer);
-      await tester.pump(triviaFeedbackDelay + const Duration(milliseconds: 100));
+      await tester.pump(
+        triviaFeedbackDelay + const Duration(milliseconds: 100),
+      );
     }
     await tester.pump();
 
@@ -218,4 +228,34 @@ void main() {
     expect(state.unlocked, isNot(contains(AchievementKind.firstGame)));
     expect(state.unlocked, contains(AchievementKind.perfectGame));
   });
+
+  testWidgets(
+    'permite elegir 5 preguntas y guarda el resultado en el ranking',
+    (tester) async {
+      final trivia = _FakeTriviaRepository();
+      final container = _container(_catalog(20), trivia);
+      addTearDown(container.dispose);
+      final notifier = container.read(triviaProvider.notifier);
+
+      notifier.setQuestionCount(5);
+      expect(container.read(triviaProvider).totalQuestions, 5);
+
+      final future = notifier.start();
+      await tester.pump();
+      await future;
+
+      for (var i = 0; i < 5; i++) {
+        notifier.answer(container.read(triviaProvider).question!.answer);
+        await tester.pump(
+          triviaFeedbackDelay + const Duration(milliseconds: 100),
+        );
+      }
+      await tester.pump();
+
+      expect(container.read(triviaProvider).phase, TriviaPhase.finished);
+      expect(trivia.saved, hasLength(1));
+      expect(trivia.saved.single.totalQuestions, 5);
+      expect(trivia.saved.single.correctAnswers, 5);
+    },
+  );
 }

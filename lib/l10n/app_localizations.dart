@@ -362,6 +362,30 @@ abstract class AppLocalizations {
   /// **'English'**
   String get settingsLanguageEnglish;
 
+  /// No description provided for @settingsStorageSection.
+  ///
+  /// In es, this message translates to:
+  /// **'Almacenamiento'**
+  String get settingsStorageSection;
+
+  /// No description provided for @settingsClearImageCache.
+  ///
+  /// In es, this message translates to:
+  /// **'Limpiar caché de imágenes'**
+  String get settingsClearImageCache;
+
+  /// No description provided for @settingsClearImageCacheSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Libera las imágenes guardadas en disco (máx. 300 imágenes, 30 días)'**
+  String get settingsClearImageCacheSubtitle;
+
+  /// No description provided for @settingsImageCacheCleared.
+  ///
+  /// In es, this message translates to:
+  /// **'Caché de imágenes limpiada.'**
+  String get settingsImageCacheCleared;
+
   /// No description provided for @settingsDebugSection.
   ///
   /// In es, this message translates to:

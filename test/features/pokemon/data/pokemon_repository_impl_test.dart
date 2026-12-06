@@ -1,12 +1,12 @@
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:proyecto_final_flutter_desarrollo_mobile/core/database/app_database.dart';
-import 'package:proyecto_final_flutter_desarrollo_mobile/core/database/tables/sync_metadata_table.dart';
 import 'package:proyecto_final_flutter_desarrollo_mobile/core/error/failures.dart';
 import 'package:proyecto_final_flutter_desarrollo_mobile/features/pokemon/data/local/pokemon_local_datasource.dart';
 import 'package:proyecto_final_flutter_desarrollo_mobile/features/pokemon/data/repositories/pokemon_repository_impl.dart';
 import 'package:proyecto_final_flutter_desarrollo_mobile/features/pokemon/data/sync/sync_coordinator.dart';
 import 'package:proyecto_final_flutter_desarrollo_mobile/features/pokemon/domain/entities/pokemon_filter.dart';
+import 'package:proyecto_final_flutter_desarrollo_mobile/features/pokemon/domain/entities/sync_status.dart';
 
 import '../../../helpers/fake_pokemon_remote_datasource.dart';
 
@@ -43,7 +43,7 @@ void main() {
       await repository.syncCatalog();
 
       final metadata = await local.getSyncMetadata(resourceKey);
-      expect(metadata!.status, SyncStatus.completed);
+      expect(metadata!.status, SyncState.completed);
       expect(metadata.nextOffset, 0);
       expect(metadata.lastSuccessAt, isNotNull);
     });
@@ -75,7 +75,7 @@ void main() {
       () async {
         await local.saveSyncMetadata(
           resourceKey: resourceKey,
-          status: SyncStatus.completed,
+          status: SyncState.completed,
           nextOffset: 0,
           lastSuccessAt: DateTime.now().subtract(const Duration(days: 2)),
         );
@@ -113,7 +113,7 @@ void main() {
         expect(pokemon, hasLength(50));
 
         final metadata = await local.getSyncMetadata(resourceKey);
-        expect(metadata!.status, SyncStatus.failed);
+        expect(metadata!.status, SyncState.failed);
         expect(metadata.nextOffset, 50);
       },
     );

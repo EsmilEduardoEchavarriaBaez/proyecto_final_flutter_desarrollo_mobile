@@ -4,12 +4,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/error/failures.dart';
 import '../../domain/entities/pokemon.dart';
 import '../../domain/entities/pokemon_detail.dart';
+import '../providers/favorites_provider.dart';
 import '../providers/pokemon_detail_provider.dart';
 import '../widgets/catalog_message.dart';
 import '../widgets/detail/abilities_section.dart';
 import '../widgets/detail/evolutions_section.dart';
 import '../widgets/detail/metadata_section.dart';
 import '../widgets/detail/moves_section.dart';
+import '../widgets/detail/share_card_sheet.dart';
 import '../widgets/detail/stats_section.dart';
 import '../widgets/detail/type_matchups_section.dart';
 import '../widgets/favorite_button.dart';
@@ -57,11 +59,36 @@ class _PokemonDetailPageState extends ConsumerState<PokemonDetailPage> {
         : pokemon.types;
 
     final name = formatPokemonSlug(pokemon.name);
+    final activeDisplayName = activeForm != null
+        ? formatPokemonSlug(activeForm.name)
+        : name;
+    final isFavorite =
+        ref.watch(favoriteIdsProvider).value?.contains(pokemon.id) ?? false;
 
     return Scaffold(
       appBar: AppBar(
         title: Text(name),
-        actions: [FavoriteButton(pokemonId: pokemon.id)],
+        actions: [
+          IconButton(
+            tooltip: detailData != null
+                ? 'Exportar a PNG'
+                : 'Descarga el detalle para exportar',
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+            onPressed: detailData == null
+                ? null
+                : () => showPokemonShareCardSheet(
+                    context,
+                    detail: detailData,
+                    displayName: activeDisplayName,
+                    displayTypes: displayTypes,
+                    imageUrl: displayImageUrl,
+                    isShiny: _showShiny && hasShiny,
+                    isFavorite: isFavorite,
+                  ),
+            icon: const Icon(Icons.share),
+          ),
+          FavoriteButton(pokemonId: pokemon.id),
+        ],
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),

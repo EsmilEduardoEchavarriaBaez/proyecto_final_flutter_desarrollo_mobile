@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/cache/pokemon_image_cache.dart';
 import '../../core/database/database_provider.dart';
 import '../../core/network/api_health_provider.dart';
 import '../../core/network/api_outage_simulator.dart';
@@ -35,6 +36,7 @@ final _retryWaitingControllerProvider = Provider<StreamController<bool>>((ref) {
 /// y en las pruebas se puede reemplazar por uno falso.
 final pokemonRepositoryProvider = Provider<PokemonRepository>((ref) {
   final retryController = ref.watch(_retryWaitingControllerProvider);
+  final imageCache = ref.watch(imageCacheServiceProvider);
   return PokemonRepositoryImpl(
     PokemonLocalDataSource(ref.watch(appDatabaseProvider)),
     PokemonRemoteDataSource(
@@ -45,6 +47,7 @@ final pokemonRepositoryProvider = Provider<PokemonRepository>((ref) {
     onRetryStateChanged: (waiting) {
       if (!retryController.isClosed) retryController.add(waiting);
     },
+    onImagesDiscovered: imageCache.prefetchUrls,
   );
 });
 

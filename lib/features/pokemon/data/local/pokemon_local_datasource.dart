@@ -1,8 +1,8 @@
 import 'package:drift/drift.dart';
 
 import '../../../../core/database/app_database.dart';
-import '../../../../core/database/tables/sync_metadata_table.dart';
 import '../../domain/entities/pokemon_filter.dart';
+import '../../domain/entities/sync_status.dart';
 import 'pokemon_detail_record.dart';
 import 'pokemon_detail_upsert.dart';
 import 'pokemon_upsert.dart';
@@ -256,7 +256,7 @@ class PokemonLocalDataSource {
 
       await saveSyncMetadata(
         resourceKey: detailResourceKey(id),
-        status: SyncStatus.completed,
+        status: SyncState.completed,
         nextOffset: 0,
         lastSuccessAt: DateTime.now(),
       );
@@ -541,7 +541,7 @@ class PokemonLocalDataSource {
       });
       await saveSyncMetadata(
         resourceKey: typeChartResourceKey,
-        status: SyncStatus.completed,
+        status: SyncState.completed,
         nextOffset: 0,
         lastSuccessAt: DateTime.now(),
       );
@@ -572,7 +572,7 @@ class PokemonLocalDataSource {
   /// sincronización fallida no borra la fecha de la última exitosa.
   Future<void> saveSyncMetadata({
     required String resourceKey,
-    required SyncStatus status,
+    required SyncState status,
     required int nextOffset,
     DateTime? lastSuccessAt,
   }) {
