@@ -123,18 +123,25 @@ La pantalla observa dos providers distintos:
 ## Modelo de datos local
 
 Base SQLite (`pokedex.sqlite`) definida con Drift en
-[`lib/core/database/`](lib/core/database).
+[`lib/core/database/`](lib/core/database). Esquema actual: **v3**.
 
-| Tabla | Columnas | Llave primaria | Uso |
-|---|---|---|---|
-| `pokemon_table` | `id`, `dex_number`, `name`, `types`, `image_url`, `updated_at` | `id` | Catálogo descargado |
-| `favorite_table` | `pokemon_id`, `created_at` | `pokemon_id` | Favoritos del usuario |
-| `sync_metadata_table` | `resource_key`, `status`, `next_offset`, `last_success_at` | `resource_key` | Estado de cada sincronización |
+| Grupo | Tablas | Para qué |
+|---|---|---|
+| Catálogo | `pokemon_table` | Número, nombre, generación, total base, altura, peso e imagen |
+| Tipos | `type_table`, `pokemon_type_table`, `type_matchup_table` | Tipos normalizados (con su `slot`) y tabla de efectividad 18 × 18 |
+| Detalle | `stat_table`, `ability_table`, `pokemon_ability_table`, `move_table`, `pokemon_move_table`, `evolution_table`, `form_table`, `form_type_table`, `egg_group_table`, `pokemon_egg_group_table` | Se llenan al abrir el detalle de un Pokémon |
+| Usuario | `favorite_table`, `trivia_result_table`, `trivia_answer_table`, `achievement_table` | Datos propios; la sincronización nunca los toca |
+| Metadatos | `sync_metadata_table` | Estado de cada recurso: `pokemon_catalog`, `type_chart` y `pokemon_detail:<id>` |
 
-- **Sin duplicados:** el `id` de PokeAPI es la llave primaria y se guarda con
-  *upsert* (`insertAllOnConflictUpdate`): si el Pokémon ya existe, se actualiza.
-- `types` guarda los tipos en orden, separados por coma (`grass,poison`).
-- `status` es el enum `SyncStatus` (`syncing`, `completed`, `failed`).
+- **Sin duplicados:** las llaves son los ids de PokeAPI y se guardan con
+  *upsert*; las relaciones de un Pokémon (tipos, estadísticas, movimientos...)
+  se reemplazan completas dentro de la misma transacción.
+- **Índices:** nombre, generación y total base en `pokemon_table`, y tipo en
+  `pokemon_type_table`. Los usan la búsqueda, los filtros y el orden.
+- **Migraciones:** de v1 a v2 se reconstruye el catálogo (se vuelve a
+  descargar) y se conservan los favoritos. De v2 a v3 solo se agregan columnas
+  (`form_table.shiny_image_url` y `evolution_table.item`), sin perder datos;
+  lo comprueba `test/core/database_migration_test.dart`.
 
 ## Estrategia de sincronización
 
@@ -190,6 +197,71 @@ Cómo comprobarlo a mano:
    «Sin conexión».
 3. Cerrar la app por completo y abrirla de nuevo, todavía sin conexión: el
    catálogo aparece igual.
+
+### Filtros y orden
+
+`PokemonLocalDataSource.watchAll(filter:)` resuelve en SQL la búsqueda por
+nombre (`LIKE`, con los comodines escapados), los tipos (basta con uno de los
+elegidos), las generaciones y el orden: número, nombre o total base (de mayor a
+menor). La página del catálogo trae altura, peso y estadísticas, así el orden
+por total base funciona sin red.
+
+### Detalle bajo demanda
+
+El catálogo se descarga completo; el detalle de cada Pokémon, solo cuando se
+abre (`PokemonRepository.watchDetail`):
+
+1. El stream emite lo guardado en la base local, o `null` si no hay nada.
+2. Si no hay detalle o tiene más de 24 horas, se pide a PokeAPI en segundo
+   plano con una sola consulta (`PokemonDetail`). La primera vez se descarga
+   también la tabla de tipos (`TypeChart`), una sola vez.
+3. La respuesta se valida y se guarda en una transacción; la pantalla la
+   recibe porque la base cambió.
+4. Si falla y no hay nada guardado, el stream emite el `Failure` para que la
+   pantalla muestre el error. Si ya había un detalle, se sigue mostrando: se
+   registra `failed` en los metadatos sin borrar la fecha de la última descarga
+   buena.
+5. Si dos pantallas piden el mismo Pokémon a la vez, comparten una sola
+   descarga.
+
+Decisiones sobre los datos (`PokemonDetailMapper`):
+
+| Dato | Decisión |
+|---|---|
+| Efecto de una habilidad | Texto en español; si no hay, el resumen en inglés. Máximo 160 caracteres, sin partir palabras |
+| Disparador de una evolución | PokeAPI da varias formas según el juego; se toma la principal: nivel, objeto, intercambio, amistad u hora, en ese orden |
+| Movimientos | Todos los version groups, en el orden de PokeAPI. Si uno se repite en el mismo version group y método, queda el de menor nivel |
+| Formas | Las variantes de la especie (regionales, mega, gigamax) con sus tipos e imagen shiny |
+| Daño por tipo | El producto de los multiplicadores contra cada tipo del Pokémon |
+
+Limitaciones: la cadena evolutiva solo incluye Pokémon que ya están en el
+catálogo local (llave foránea), y de las variantes no se guardan movimientos.
+
+### Consultas GraphQL y errores
+
+Las consultas están en
+[`pokemon_queries.dart`](lib/features/pokemon/data/remote/pokemon_queries.dart)
+y piden solo los campos que se guardan; las imágenes se leen con
+`sprites(path: ...)` para no descargar el JSON completo de sprites. Cada
+consulta y su resultado se escriben en la consola de depuración con el prefijo
+`[PokeAPI]`.
+
+Todas pasan por `runPokeApiQuery`, que traduce los errores. La última columna
+es lo que responde `isRetryable` (en `core/retry/`); los reintentos automáticos
+con *backoff* se conectan a la sincronización en la fase 3.
+
+| Situación | Failure | ¿Reintentable? |
+|---|---|---|
+| La petición no llegó al servidor | `NetworkFailure` | Sí |
+| Más de 10 s sin respuesta | `TimeoutFailure` | Sí |
+| HTTP 429 | `RateLimitFailure` | No |
+| Otro error HTTP | `ServerFailure` | Sí |
+| Errores de GraphQL sin datos | `GraphQLFailure` | No |
+| Datos con errores (respuesta parcial) | `GraphQLFailure(partial: true)` | Sí |
+| Respuesta con otra forma | `GraphQLFailure` | No |
+
+Una respuesta parcial o inválida nunca se guarda, así que no pisa datos
+válidos.
 
 
 

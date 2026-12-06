@@ -163,4 +163,36 @@ void main() {
       expect(pokemon.first.name, 'pokemon-1');
     });
   });
+
+  group('filtros sobre lo sincronizado (RF-FIL-01, 03)', () {
+    test('la sincronización guarda el total base de cada Pokémon', () async {
+      await repository.syncCatalog();
+
+      final pokemon = await repository
+          .watchPokemon(const PokemonFilter())
+          .first;
+      // La PokeAPI falsa da 300 + id.
+      expect(pokemon.first.baseTotal, 301);
+    });
+
+    test(
+      'ordena por total base y filtra por nombre en la base local',
+      () async {
+        await repository.syncCatalog();
+
+        final strongest = await repository
+            .watchPokemon(const PokemonFilter(sort: PokemonSort.baseTotal))
+            .first;
+        expect(strongest.first.name, 'pokemon-120');
+
+        final matching = await repository
+            .watchPokemon(const PokemonFilter(nameQuery: 'pokemon-11'))
+            .first;
+        expect(matching.map((p) => p.name), [
+          'pokemon-11',
+          for (var id = 110; id <= 119; id++) 'pokemon-$id',
+        ]);
+      },
+    );
+  });
 }

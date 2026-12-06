@@ -13,6 +13,10 @@ class EvolutionTable extends Table {
   TextColumn get trigger => text()();
   IntColumn get minLevel => integer().nullable()();
 
+  /// Objeto que provoca la evolución (`fire-stone`...). Agregada en el esquema
+  /// v3.
+  TextColumn get item => text().nullable()();
+
   @override
   Set<Column<Object>> get primaryKey => {fromPokemonId, toPokemonId};
 }

@@ -43,6 +43,9 @@ class PokemonMapper {
         dexNumber: Value(dto.dexNumber),
         name: Value(dto.name),
         generation: Value(generationOf(dto.dexNumber)),
+        baseTotal: Value(dto.baseTotal),
+        heightDm: Value(dto.heightDm),
+        weightHg: Value(dto.weightHg),
         imageUrl: Value(dto.imageUrl),
         updatedAt: Value(DateTime.now()),
       ),
@@ -58,6 +61,7 @@ class PokemonMapper {
       name: row.name,
       types: types,
       imageUrl: row.imageUrl,
+      baseTotal: row.baseTotal,
     );
   }
 }
