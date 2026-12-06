@@ -22,10 +22,17 @@ Duration backoffDelay(
 
 /// Indica si vale la pena reintentar tras este error.
 ///
-/// Se reintentan los fallos transitorios (red, tiempo agotado, servidor). El
-/// límite de peticiones (HTTP 429) no: reintentar solo gastaría más cuota.
+/// Se reintentan los fallos transitorios (red, tiempo agotado, servidor y
+/// respuestas parciales). No se reintentan:
+/// - el límite de peticiones (HTTP 429): reintentar solo gastaría más cuota;
+/// - una consulta rechazada por GraphQL: repetirla da el mismo error.
 bool isRetryable(Object error) {
-  return error is Failure && error is! RateLimitFailure;
+  return switch (error) {
+    RateLimitFailure() => false,
+    GraphQLFailure(:final partial) => partial,
+    Failure() => true,
+    _ => false,
+  };
 }
 
 /// Ejecuta [task] y, si falla con un error reintentable, la repite con espera
