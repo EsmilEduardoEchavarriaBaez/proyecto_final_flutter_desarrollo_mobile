@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../domain/entities/pokemon.dart';
 import '../pages/pokemon_detail_page.dart';
 import 'favorite_button.dart';
+import 'pokemon_formatters.dart';
 import 'pokemon_image.dart';
 import 'pokemon_type_chip.dart';
 
@@ -19,7 +20,7 @@ class PokemonCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final textTheme = theme.textTheme;
-    final name = _capitalize(pokemon.name);
+    final name = formatPokemonSlug(pokemon.name);
     final typesText = pokemon.types.map(pokemonTypeLabel).join(' y ');
 
     final typeColor = pokemon.types.isEmpty
@@ -51,7 +52,7 @@ class PokemonCard extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        _formatDexNumber(pokemon.dexNumber),
+                        formatDexNumber(pokemon.dexNumber),
                         textAlign: TextAlign.start,
                         style: textTheme.labelLarge,
                       ),
@@ -90,15 +91,4 @@ class PokemonCard extends StatelessWidget {
       ),
     );
   }
-}
-
-/// `bulbasaur` → `Bulbasaur`
-String _capitalize(String text) {
-  if (text.isEmpty) return text;
-  return text[0].toUpperCase() + text.substring(1);
-}
-
-/// `25` → `#0025`
-String _formatDexNumber(int number) {
-  return '#${number.toString().padLeft(4, '0')}';
 }

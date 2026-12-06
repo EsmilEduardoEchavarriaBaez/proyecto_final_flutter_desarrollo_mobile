@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../domain/entities/pokemon_detail.dart';
-import 'detail_formatters.dart';
+import '../pokemon_formatters.dart';
 
 enum _MoveSort { level, name }
 

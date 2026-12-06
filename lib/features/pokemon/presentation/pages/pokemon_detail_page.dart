@@ -7,13 +7,13 @@ import '../../domain/entities/pokemon_detail.dart';
 import '../providers/pokemon_detail_provider.dart';
 import '../widgets/catalog_message.dart';
 import '../widgets/detail/abilities_section.dart';
-import '../widgets/detail/detail_formatters.dart';
 import '../widgets/detail/evolutions_section.dart';
 import '../widgets/detail/metadata_section.dart';
 import '../widgets/detail/moves_section.dart';
 import '../widgets/detail/stats_section.dart';
 import '../widgets/detail/type_matchups_section.dart';
 import '../widgets/favorite_button.dart';
+import '../widgets/pokemon_formatters.dart';
 import '../widgets/pokemon_image.dart';
 import '../widgets/pokemon_type_chip.dart';
 
@@ -103,7 +103,7 @@ class _PokemonDetailPageState extends ConsumerState<PokemonDetailPage> {
           ],
           const SizedBox(height: 16),
           Text(
-            '#${pokemon.dexNumber.toString().padLeft(4, '0')}',
+            formatDexNumber(pokemon.dexNumber),
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.titleMedium,
           ),

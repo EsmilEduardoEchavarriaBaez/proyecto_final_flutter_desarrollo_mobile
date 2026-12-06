@@ -9,6 +9,7 @@ import '../../domain/entities/trivia.dart';
 import '../../domain/trivia/trivia_game.dart';
 import '../../domain/trivia/trivia_scoring.dart';
 import '../providers/trivia_provider.dart';
+import '../widgets/pokemon_formatters.dart';
 import '../widgets/pokemon_silhouette.dart';
 import 'ranking_page.dart';
 
@@ -158,7 +159,7 @@ class _Question extends StatelessWidget {
                 child: OutlinedButton.icon(
                   onPressed: answered ? null : () => onAnswer(option),
                   icon: Icon(_optionIcon(question, option, state)),
-                  label: Text(_capitalize(option.name)),
+                  label: Text(formatPokemonSlug(option.name)),
                 ),
               ),
             ),
@@ -259,10 +260,7 @@ class _Centered extends StatelessWidget {
             const SizedBox(height: 8),
             Text(message, textAlign: TextAlign.center),
             ?extra,
-            if (action != null) ...[
-              const SizedBox(height: 24),
-              action!,
-            ],
+            if (action != null) ...[const SizedBox(height: 24), action!],
           ],
         ),
       ),
@@ -272,7 +270,7 @@ class _Centered extends StatelessWidget {
 
 String _feedback(AppLocalizations l10n, TriviaState state) {
   if (!state.isAnswered) return '';
-  final name = _capitalize(state.question!.answer.name);
+  final name = formatPokemonSlug(state.question!.answer.name);
   if (state.wasCorrect == true) return l10n.triviaCorrectFeedback(name);
   if (state.selected == null) return l10n.triviaTimeoutFeedback(name);
   return l10n.triviaWrongFeedback(name);
@@ -296,7 +294,3 @@ String _achievementName(AppLocalizations l10n, AchievementKind kind) =>
       AchievementKind.perfectGame => l10n.achievementPerfectGame,
       AchievementKind.tenGames => l10n.achievementTenGames,
     };
-
-/// `bulbasaur` → `Bulbasaur`
-String _capitalize(String text) =>
-    text.isEmpty ? text : text[0].toUpperCase() + text.substring(1);

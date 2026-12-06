@@ -17,7 +17,7 @@ import '../local/pokemon_local_datasource.dart';
 /// incluso tras reiniciar la app sin conexión.
 class SyncRepositoryImpl implements SyncRepository {
   SyncRepositoryImpl({
-    required this.local,
+    this.local,
     required this.connectivity,
     required this.healthChecker,
     this.retryWaitingStream,
@@ -26,7 +26,7 @@ class SyncRepositoryImpl implements SyncRepository {
 
   static const String _catalogKey = 'pokemon_catalog';
 
-  final PokemonLocalDataSource local;
+  final PokemonLocalDataSource? local;
   final ConnectivityRepository connectivity;
   final ApiHealthChecker healthChecker;
   final Stream<bool>? retryWaitingStream;
@@ -72,6 +72,9 @@ class SyncRepositoryImpl implements SyncRepository {
 
   @override
   Stream<CatalogSyncInfo> watchSyncInfo() {
+    final localData = local;
+    if (localData == null) return const Stream.empty();
+
     return Stream<CatalogSyncInfo>.multi((controller) {
       SyncMetadataRow? metadata;
       var localCount = 0;
@@ -90,13 +93,13 @@ class SyncRepositoryImpl implements SyncRepository {
         );
       }
 
-      final metaSub = local.watchSyncMetadata(_catalogKey).listen((row) {
+      final metaSub = localData.watchSyncMetadata(_catalogKey).listen((row) {
         metadata = row;
         hasMetadata = true;
         emit();
       }, onError: controller.addError);
 
-      final countSub = local.watchCount().listen((count) {
+      final countSub = localData.watchCount().listen((count) {
         localCount = count;
         hasCount = true;
         emit();
