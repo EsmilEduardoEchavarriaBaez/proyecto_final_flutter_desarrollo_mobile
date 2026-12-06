@@ -1,0 +1,106 @@
+{
+  "@@locale": "es",
+  "appTitle": "Pokédex",
+  "navCatalog": "Catálogo",
+  "navFavorites": "Favoritos",
+  "navTrivia": "Trivia",
+  "navSettings": "Ajustes",
+  "triviaTitle": "Trivia",
+  "triviaIntroTitle": "¿Quién es ese Pokémon?",
+  "triviaIntroMessage": "Adivina el Pokémon a partir de su silueta. {questions} preguntas, {seconds} segundos por pregunta.",
+  "@triviaIntroMessage": {
+    "placeholders": {
+      "questions": { "type": "int" },
+      "seconds": { "type": "int" }
+    }
+  },
+  "triviaStart": "Empezar",
+  "triviaViewRanking": "Ver ranking",
+  "triviaInsufficientTitle": "Aún no hay suficientes Pokémon",
+  "triviaInsufficientMessage": "Tienes {count} de {minimum} necesarios. Espera a que termine la descarga del catálogo.",
+  "@triviaInsufficientMessage": {
+    "placeholders": {
+      "count": { "type": "int" },
+      "minimum": { "type": "int" }
+    }
+  },
+  "triviaQuestionProgress": "Pregunta {current} de {total} · Puntaje {score}",
+  "@triviaQuestionProgress": {
+    "placeholders": {
+      "current": { "type": "int" },
+      "total": { "type": "int" },
+      "score": { "type": "int" }
+    }
+  },
+  "triviaSecondsLeft": "{seconds} s restantes",
+  "@triviaSecondsLeft": {
+    "placeholders": {
+      "seconds": { "type": "int" }
+    }
+  },
+  "triviaCorrectFeedback": "Correcto: {name}",
+  "@triviaCorrectFeedback": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "triviaTimeoutFeedback": "Se acabó el tiempo. Era {name}",
+  "@triviaTimeoutFeedback": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "triviaWrongFeedback": "Incorrecto. Era {name}",
+  "@triviaWrongFeedback": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "triviaFinishedTitle": "Partida terminada",
+  "triviaFinishedSummary": "Puntaje: {score}\nAciertos: {correct} de {total}",
+  "@triviaFinishedSummary": {
+    "placeholders": {
+      "score": { "type": "int" },
+      "correct": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "triviaUnlockedAchievements": "Logros desbloqueados",
+  "triviaSaveFailed": "No se pudo guardar el resultado.",
+  "triviaPlayAgain": "Jugar otra vez",
+  "achievementFirstGame": "Primera partida",
+  "achievementFiveInARow": "Cinco seguidas",
+  "achievementPerfectGame": "Partida perfecta",
+  "achievementTenGames": "Diez partidas",
+  "silhouetteRevealed": "Pokémon revelado",
+  "silhouetteHidden": "Silueta oculta",
+  "rankingTitle": "Ranking",
+  "rankingErrorTitle": "Ranking no disponible",
+  "rankingErrorMessage": "No se pudo leer el historial de partidas.",
+  "rankingEmptyTitle": "Aún no hay partidas",
+  "rankingEmptyMessage": "Juega una partida de trivia para aparecer aquí.",
+  "rankingPoints": "{score} puntos",
+  "@rankingPoints": {
+    "placeholders": {
+      "score": { "type": "int" }
+    }
+  },
+  "rankingTileSubtitle": "Aciertos {correct} de {total} · {date}",
+  "@rankingTileSubtitle": {
+    "placeholders": {
+      "correct": { "type": "int" },
+      "total": { "type": "int" },
+      "date": { "type": "String" }
+    }
+  },
+  "settingsTitle": "Ajustes",
+  "settingsAppearanceSection": "Apariencia",
+  "settingsThemeSystem": "Sistema",
+  "settingsThemeLight": "Claro",
+  "settingsThemeDark": "Oscuro",
+  "settingsLanguageSection": "Idioma",
+  "settingsLanguageSystem": "Sistema",
+  "settingsLanguageSpanish": "Español",
+  "settingsLanguageEnglish": "English",
+  "settingsDebugSection": "Depuración"
+}
