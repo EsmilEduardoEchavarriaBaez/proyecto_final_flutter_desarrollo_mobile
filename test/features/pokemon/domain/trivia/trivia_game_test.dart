@@ -5,7 +5,6 @@ import 'package:proyecto_final_flutter_desarrollo_mobile/features/pokemon/domain
 import 'package:proyecto_final_flutter_desarrollo_mobile/features/pokemon/domain/trivia/trivia_game.dart';
 import 'package:proyecto_final_flutter_desarrollo_mobile/features/pokemon/domain/trivia/trivia_scoring.dart';
 
-
 List<Pokemon> _pool(int count) => [
   for (var i = 1; i <= count; i++)
     Pokemon(id: i, dexNumber: i, name: 'pokemon-$i', types: const ['normal']),
@@ -77,7 +76,7 @@ void main() {
     game.answer(choice: game.current.answer, elapsed: Duration.zero);
     game.answer(choice: game.current.answer, elapsed: Duration.zero);
     final wrong = game.current.options.firstWhere(
-          (p) => p.id != game.current.answer.id,
+      (p) => p.id != game.current.answer.id,
     );
     game.answer(choice: wrong, elapsed: Duration.zero);
 

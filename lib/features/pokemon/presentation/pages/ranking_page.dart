@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../l10n/l10n.dart';
 import '../../domain/entities/trivia.dart';
 import '../providers/trivia_provider.dart';
 import '../widgets/catalog_message.dart';
@@ -11,23 +12,24 @@ class RankingPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
     final ranking = ref.watch(triviaRankingProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Ranking')),
+      appBar: AppBar(title: Text(l10n.rankingTitle)),
       body: ranking.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, _) => const CatalogMessage(
+        error: (_, _) => CatalogMessage(
           icon: Icons.error_outline,
-          title: 'Ranking no disponible',
-          message: 'No se pudo leer el historial de partidas.',
+          title: l10n.rankingErrorTitle,
+          message: l10n.rankingErrorMessage,
         ),
         data: (results) {
           if (results.isEmpty) {
-            return const CatalogMessage(
+            return CatalogMessage(
               icon: Icons.emoji_events_outlined,
-              title: 'Aún no hay partidas',
-              message: 'Juega una partida de trivia para aparecer aquí.',
+              title: l10n.rankingEmptyTitle,
+              message: l10n.rankingEmptyMessage,
             );
           }
           return ListView.separated(
@@ -51,13 +53,17 @@ class _RankingTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return ListTile(
       contentPadding: EdgeInsets.zero,
       leading: CircleAvatar(child: Text('$position')),
-      title: Text('${result.score} puntos'),
+      title: Text(l10n.rankingPoints(result.score)),
       subtitle: Text(
-        'Aciertos ${result.correctAnswers} de ${result.totalQuestions} · '
-            '${_formatDate(result.playedAt)}',
+        l10n.rankingTileSubtitle(
+          result.correctAnswers,
+          result.totalQuestions,
+          _formatDate(result.playedAt),
+        ),
       ),
     );
   }

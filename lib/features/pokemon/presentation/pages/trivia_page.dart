@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../l10n/l10n.dart';
+import '../../../connectivity/presentation/widgets/connectivity_indicator.dart';
+import '../../../settings/presentation/widgets/settings_action_button.dart';
 import '../../domain/entities/pokemon.dart';
 import '../../domain/entities/trivia.dart';
 import '../../domain/trivia/trivia_game.dart';
@@ -14,11 +17,15 @@ class TriviaPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
     final state = ref.watch(triviaProvider);
     final notifier = ref.read(triviaProvider.notifier);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Trivia')),
+      appBar: AppBar(
+        title: Text(l10n.triviaTitle),
+        actions: const [ConnectivityIndicator(), SettingsActionButton()],
+      ),
       body: switch (state.phase) {
         TriviaPhase.idle => _Intro(
           onStart: notifier.start,
@@ -32,6 +39,7 @@ class TriviaPage extends ConsumerWidget {
         TriviaPhase.finished => _Result(
           state: state,
           onRestart: notifier.start,
+          onRanking: () => _openRanking(context),
         ),
       },
     );
@@ -39,9 +47,9 @@ class TriviaPage extends ConsumerWidget {
 }
 
 void _openRanking(BuildContext context) {
-  Navigator.of(context).push(
-    MaterialPageRoute<void>(builder: (_) => const RankingPage()),
-  );
+  Navigator.of(
+    context,
+  ).push(MaterialPageRoute<void>(builder: (_) => const RankingPage()));
 }
 
 class _Intro extends StatelessWidget {
@@ -52,19 +60,20 @@ class _Intro extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return _Centered(
       icon: Icons.quiz,
-      title: '¿Quién es ese Pokémon?',
-      message:
-      'Adivina el Pokémon a partir de su silueta. '
-          '$triviaQuestionCount preguntas, '
-          '${TriviaScoring.timePerQuestion.inSeconds} segundos por pregunta.',
+      title: l10n.triviaIntroTitle,
+      message: l10n.triviaIntroMessage(
+        triviaQuestionCount,
+        TriviaScoring.timePerQuestion.inSeconds,
+      ),
       action: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          FilledButton(onPressed: onStart, child: const Text('Empezar')),
+          FilledButton(onPressed: onStart, child: Text(l10n.triviaStart)),
           const SizedBox(height: 8),
-          TextButton(onPressed: onRanking, child: const Text('Ver ranking')),
+          TextButton(onPressed: onRanking, child: Text(l10n.triviaViewRanking)),
         ],
       ),
     );
@@ -78,12 +87,11 @@ class _Insufficient extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return _Centered(
       icon: Icons.cloud_download,
-      title: 'Aún no hay suficientes Pokémon',
-      message:
-      'Tienes $count de ${TriviaGame.minimumPokemon} necesarios. '
-          'Espera a que termine la descarga del catálogo.',
+      title: l10n.triviaInsufficientTitle,
+      message: l10n.triviaInsufficientMessage(count, TriviaGame.minimumPokemon),
     );
   }
 }
@@ -99,6 +107,7 @@ class _Question extends StatelessWidget {
     final question = state.question;
     if (question == null) return const SizedBox.shrink();
 
+    final l10n = context.l10n;
     final theme = Theme.of(context);
     final answer = question.answer;
     final answered = state.isAnswered;
@@ -110,8 +119,11 @@ class _Question extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'Pregunta ${state.questionNumber} de ${state.totalQuestions} · '
-                'Puntaje ${state.score}',
+            l10n.triviaQuestionProgress(
+              state.questionNumber,
+              state.totalQuestions,
+              state.score,
+            ),
             style: theme.textTheme.titleSmall,
             textAlign: TextAlign.center,
           ),
@@ -119,7 +131,7 @@ class _Question extends StatelessWidget {
           LinearProgressIndicator(value: state.secondsLeft / total),
           const SizedBox(height: 4),
           Text(
-            '${state.secondsLeft} s restantes',
+            l10n.triviaSecondsLeft(state.secondsLeft),
             textAlign: TextAlign.center,
             style: theme.textTheme.bodySmall,
           ),
@@ -133,7 +145,7 @@ class _Question extends StatelessWidget {
           const SizedBox(height: 8),
           // El texto dice el resultado; el color no es el único indicador.
           Text(
-            _feedback(state),
+            _feedback(l10n, state),
             textAlign: TextAlign.center,
             style: theme.textTheme.titleMedium,
           ),
@@ -141,8 +153,8 @@ class _Question extends StatelessWidget {
           for (final option in question.options)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
-              child: SizedBox(
-                height: 48,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
                 child: OutlinedButton.icon(
                   onPressed: answered ? null : () => onAnswer(option),
                   icon: Icon(_optionIcon(question, option, state)),
@@ -157,40 +169,56 @@ class _Question extends StatelessWidget {
 }
 
 class _Result extends StatelessWidget {
-  const _Result({required this.state, required this.onRestart});
+  const _Result({
+    required this.state,
+    required this.onRestart,
+    required this.onRanking,
+  });
 
   final TriviaState state;
   final Future<void> Function() onRestart;
+  final VoidCallback onRanking;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final theme = Theme.of(context);
 
     return _Centered(
       icon: Icons.emoji_events,
-      title: 'Partida terminada',
-      message:
-      'Puntaje: ${state.score}\n'
-          'Aciertos: ${state.correctAnswers} de ${state.totalQuestions}',
+      title: l10n.triviaFinishedTitle,
+      message: l10n.triviaFinishedSummary(
+        state.score,
+        state.correctAnswers,
+        state.totalQuestions,
+      ),
       extra: Column(
         children: [
           if (state.unlocked.isNotEmpty) ...[
             const SizedBox(height: 16),
-            Text('Logros desbloqueados', style: theme.textTheme.titleSmall),
-            for (final kind in state.unlocked) Text(_achievementName(kind)),
+            Text(
+              l10n.triviaUnlockedAchievements,
+              style: theme.textTheme.titleSmall,
+            ),
+            for (final kind in state.unlocked)
+              Text(_achievementName(l10n, kind)),
           ],
           if (state.saveFailed) ...[
             const SizedBox(height: 16),
             Text(
-              'No se pudo guardar el resultado.',
+              l10n.triviaSaveFailed,
               style: TextStyle(color: theme.colorScheme.error),
             ),
           ],
         ],
       ),
-      action: FilledButton(
-        onPressed: onRestart,
-        child: const Text('Jugar otra vez'),
+      action: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          FilledButton(onPressed: onRestart, child: Text(l10n.triviaPlayAgain)),
+          const SizedBox(height: 8),
+          TextButton(onPressed: onRanking, child: Text(l10n.triviaViewRanking)),
+        ],
       ),
     );
   }
@@ -216,7 +244,7 @@ class _Centered extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -242,31 +270,32 @@ class _Centered extends StatelessWidget {
   }
 }
 
-String _feedback(TriviaState state) {
+String _feedback(AppLocalizations l10n, TriviaState state) {
   if (!state.isAnswered) return '';
   final name = _capitalize(state.question!.answer.name);
-  if (state.wasCorrect == true) return 'Correcto: $name';
-  if (state.selected == null) return 'Se acabó el tiempo. Era $name';
-  return 'Incorrecto. Era $name';
+  if (state.wasCorrect == true) return l10n.triviaCorrectFeedback(name);
+  if (state.selected == null) return l10n.triviaTimeoutFeedback(name);
+  return l10n.triviaWrongFeedback(name);
 }
 
 IconData _optionIcon(
-    TriviaQuestion question,
-    Pokemon option,
-    TriviaState state,
-    ) {
+  TriviaQuestion question,
+  Pokemon option,
+  TriviaState state,
+) {
   if (!state.isAnswered) return Icons.catching_pokemon_outlined;
   if (option.id == question.answer.id) return Icons.check_circle;
   if (option.id == state.selected?.id) return Icons.cancel;
   return Icons.catching_pokemon_outlined;
 }
 
-String _achievementName(AchievementKind kind) => switch (kind) {
-  AchievementKind.firstGame => 'Primera partida',
-  AchievementKind.fiveInARow => 'Cinco seguidas',
-  AchievementKind.perfectGame => 'Partida perfecta',
-  AchievementKind.tenGames => 'Diez partidas',
-};
+String _achievementName(AppLocalizations l10n, AchievementKind kind) =>
+    switch (kind) {
+      AchievementKind.firstGame => l10n.achievementFirstGame,
+      AchievementKind.fiveInARow => l10n.achievementFiveInARow,
+      AchievementKind.perfectGame => l10n.achievementPerfectGame,
+      AchievementKind.tenGames => l10n.achievementTenGames,
+    };
 
 /// `bulbasaur` → `Bulbasaur`
 String _capitalize(String text) =>

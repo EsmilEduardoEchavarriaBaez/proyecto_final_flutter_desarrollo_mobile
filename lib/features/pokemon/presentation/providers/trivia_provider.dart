@@ -221,13 +221,16 @@ class TriviaNotifier extends Notifier<TriviaState> {
 
       // Sin un contador directo de partidas, se cuenta el historial completo.
       final previous = await repository.watchRanking(limit: 1 << 30).first;
+      final alreadyUnlocked = (await repository.watchAchievements().first)
+          .map((achievement) => achievement.kind)
+          .toSet();
 
       final kinds = TriviaScoring.achievementsFor(
         correctAnswers: game.correctAnswers,
         totalQuestions: game.totalQuestions,
         longestStreak: game.longestStreak,
         gamesPlayed: previous.length + 1,
-      ).toList();
+      ).where((kind) => !alreadyUnlocked.contains(kind)).toList();
 
       await repository.saveResult(
         TriviaResult(
