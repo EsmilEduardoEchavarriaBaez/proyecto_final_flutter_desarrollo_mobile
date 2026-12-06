@@ -28,6 +28,12 @@ class FakePokemonRepository implements PokemonRepository {
   /// Si no es `null`, [syncCatalog] lanza este error.
   Object? syncError;
 
+  /// Si no es `null`, [watchDetail] emite este error.
+  Object? detailError;
+
+  /// Cantidad de veces que se suscribieron a [watchDetail].
+  int detailCalls = 0;
+
   /// Reemplaza el catálogo y avisa a los suscriptores.
   void setPokemon(List<Pokemon> pokemon) {
     _pokemon = List.of(pokemon);
@@ -57,8 +63,14 @@ class FakePokemonRepository implements PokemonRepository {
 
   @override
   Stream<PokemonDetail?> watchDetail(int id) {
+    detailCalls++;
     return Stream.multi((controller) {
-      controller.add(_details[id]);
+      final error = detailError;
+      if (error != null) {
+        controller.addError(error);
+      } else {
+        controller.add(_details[id]);
+      }
       controller.close();
     });
   }
