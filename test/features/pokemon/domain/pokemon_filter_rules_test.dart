@@ -73,6 +73,50 @@ void main() {
         'squirtle',
       ]);
     });
+
+    test('ordena por total base de mayor a menor y desempata por número', () {
+      final withStats = [
+        const Pokemon(
+          id: 1,
+          dexNumber: 1,
+          name: 'bulbasaur',
+          types: ['grass', 'poison'],
+          baseTotal: 318,
+        ),
+        const Pokemon(
+          id: 6,
+          dexNumber: 6,
+          name: 'charizard',
+          types: ['fire', 'flying'],
+          baseTotal: 534,
+        ),
+        const Pokemon(
+          id: 152,
+          dexNumber: 152,
+          name: 'chikorita',
+          types: ['grass'],
+          baseTotal: 318,
+        ),
+        const Pokemon(
+          id: 155,
+          dexNumber: 155,
+          name: 'cyndaquil',
+          types: ['fire'],
+          baseTotal: 309,
+        ),
+      ];
+
+      final result = applyFilter(
+        withStats,
+        const PokemonFilter(sort: PokemonSort.baseTotal),
+      );
+      expect(result.map((p) => p.name), [
+        'charizard',
+        'bulbasaur',
+        'chikorita',
+        'cyndaquil',
+      ]);
+    });
   });
 
   group('activeFilterCount', () {

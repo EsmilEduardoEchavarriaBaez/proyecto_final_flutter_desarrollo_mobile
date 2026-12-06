@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 
 import '../../../../core/database/app_database.dart';
 import '../../domain/entities/pokemon.dart';
+import '../../domain/filter/pokemon_filter_rules.dart' as filter_rules;
 import '../local/pokemon_upsert.dart';
 import '../remote/dto/pokemon_dto.dart';
 
@@ -10,30 +11,12 @@ import '../remote/dto/pokemon_dto.dart';
 /// `PokemonDto` (API) → `PokemonUpsert` (base local)
 /// `PokemonRow` + tipos (base local) → `Pokemon` (dominio)
 class PokemonMapper {
-  /// Último número de Pokédex nacional de cada generación (1 a 9).
-  static const List<int> _lastDexOfGeneration = [
-    151,
-    251,
-    386,
-    493,
-    649,
-    721,
-    809,
-    905,
-    1025,
-  ];
-
   /// Generación a la que pertenece un número de Pokédex nacional.
   ///
-  /// Se calcula aquí en lugar de pedirla a la API: así la consulta es más
-  /// liviana y el filtro por generación funciona sin red. Un número mayor al
-  /// último conocido se asigna a la última generación.
-  static int generationOf(int dexNumber) {
-    for (var i = 0; i < _lastDexOfGeneration.length; i++) {
-      if (dexNumber <= _lastDexOfGeneration[i]) return i + 1;
-    }
-    return _lastDexOfGeneration.length;
-  }
+  /// Delega en la regla del dominio ([filter_rules.generationOf]) para
+  /// mantener una sola fuente de verdad.
+  static int generationOf(int dexNumber) =>
+      filter_rules.generationOf(dexNumber);
 
   /// DTO de la API → fila y tipos listos para guardar en Drift.
   static PokemonUpsert toUpsert(PokemonDto dto) {

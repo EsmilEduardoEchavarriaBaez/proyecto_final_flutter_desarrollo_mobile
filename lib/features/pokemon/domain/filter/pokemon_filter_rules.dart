@@ -16,9 +16,8 @@ const List<int> _lastDexOfGeneration = [
 
 /// Generación a la que pertenece un número de la Pokédex nacional.
 ///
-/// Es una regla de dominio. `PokemonMapper` debería usar esta función en lugar
-/// de su propia tabla; eso se puede hacer después, cuando tu compañero lo
-/// acuerde. Hasta entonces, la regla vive aquí.
+/// Única fuente de verdad del dominio, reutilizada por `PokemonMapper` y los
+/// filtros en memoria/pruebas.
 int generationOf(int dexNumber) {
   for (var i = 0; i < _lastDexOfGeneration.length; i++) {
     if (dexNumber <= _lastDexOfGeneration[i]) return i + 1;
@@ -52,8 +51,11 @@ List<Pokemon> sortPokemon(List<Pokemon> pokemon, PokemonSort sort) {
     case PokemonSort.name:
       sorted.sort((a, b) => a.name.compareTo(b.name));
     case PokemonSort.baseTotal:
-      // Las estadísticas todavía no llegan a la base: se ordena por número.
-      sorted.sort((a, b) => a.dexNumber.compareTo(b.dexNumber));
+      // Primero los de mayor total; a igual total, por número.
+      sorted.sort((a, b) {
+        final byTotal = b.baseTotal.compareTo(a.baseTotal);
+        return byTotal != 0 ? byTotal : a.dexNumber.compareTo(b.dexNumber);
+      });
   }
   return sorted;
 }
