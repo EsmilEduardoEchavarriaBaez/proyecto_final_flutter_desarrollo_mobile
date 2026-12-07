@@ -25,6 +25,7 @@ class StatsSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final useStacked = MediaQuery.textScalerOf(context).scale(1) >= 1.4;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -34,27 +35,48 @@ class StatsSection extends StatelessWidget {
         for (final stat in stats)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 4),
-            child: Row(
-              children: [
-                SizedBox(
-                  width: 110,
-                  child: Text(_statLabels[stat.name] ?? stat.name),
-                ),
-                SizedBox(width: 36, child: Text('${stat.baseValue}')),
-                Expanded(
-                  child: LinearProgressIndicator(
-                    value: stat.baseValue / _maxBaseStat,
+            child: useStacked
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(_statLabels[stat.name] ?? stat.name),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            '${stat.baseValue} (${(stat.baseValue * 100 / _maxBaseStat).round()}%)',
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      LinearProgressIndicator(
+                        value: stat.baseValue / _maxBaseStat,
+                      ),
+                    ],
+                  )
+                : Row(
+                    children: [
+                      SizedBox(
+                        width: 110,
+                        child: Text(_statLabels[stat.name] ?? stat.name),
+                      ),
+                      SizedBox(width: 36, child: Text('${stat.baseValue}')),
+                      Expanded(
+                        child: LinearProgressIndicator(
+                          value: stat.baseValue / _maxBaseStat,
+                        ),
+                      ),
+                      SizedBox(
+                        width: 48,
+                        child: Text(
+                          '${(stat.baseValue * 100 / _maxBaseStat).round()}%',
+                          textAlign: TextAlign.end,
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-                SizedBox(
-                  width: 48,
-                  child: Text(
-                    '${(stat.baseValue * 100 / _maxBaseStat).round()}%',
-                    textAlign: TextAlign.end,
-                  ),
-                ),
-              ],
-            ),
           ),
         const Divider(),
         Text('Total: $total', style: theme.textTheme.titleSmall),

@@ -19,11 +19,22 @@ class MovesSection extends StatefulWidget {
 
 class _MovesSectionState extends State<MovesSection> {
   static const int _pageSize = 20;
+  static const String _defaultMethod = 'level-up';
 
   String? _selectedVersion;
-  String? _selectedMethod;
+  String? _selectedMethod = _defaultMethod;
+  bool _showAllMethods = false;
   _MoveSort _sort = _MoveSort.level;
   int _visibleCount = _pageSize;
+
+  @override
+  void didUpdateWidget(covariant MovesSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.moves != widget.moves) {
+      _selectedVersion = null;
+      _visibleCount = _pageSize;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -52,10 +63,16 @@ class _MovesSectionState extends State<MovesSection> {
     ];
 
     final methods = _uniqueOrdered(inVersion.map((m) => m.learnMethod));
-    final activeMethod =
-        (_selectedMethod != null && methods.contains(_selectedMethod))
-        ? _selectedMethod
-        : null;
+    final String? activeMethod;
+    if (_showAllMethods) {
+      activeMethod = null;
+    } else if (_selectedMethod != null && methods.contains(_selectedMethod)) {
+      activeMethod = _selectedMethod;
+    } else if (methods.contains(_defaultMethod)) {
+      activeMethod = _defaultMethod;
+    } else {
+      activeMethod = null;
+    }
 
     final filtered = [
       for (final move in inVersion)
@@ -82,6 +99,7 @@ class _MovesSectionState extends State<MovesSection> {
         const SizedBox(height: 8),
         if (versions.length > 1) ...[
           DropdownButtonFormField<String>(
+            key: ValueKey(activeVersion),
             initialValue: activeVersion,
             decoration: const InputDecoration(
               labelText: 'Versión del juego',
@@ -113,6 +131,7 @@ class _MovesSectionState extends State<MovesSection> {
               label: const Text('Todos'),
               selected: activeMethod == null,
               onSelected: (_) => setState(() {
+                _showAllMethods = true;
                 _selectedMethod = null;
                 _visibleCount = _pageSize;
               }),
@@ -122,6 +141,7 @@ class _MovesSectionState extends State<MovesSection> {
                 label: Text(_methodLabel(method)),
                 selected: activeMethod == method,
                 onSelected: (_) => setState(() {
+                  _showAllMethods = false;
                   _selectedMethod = method;
                   _visibleCount = _pageSize;
                 }),

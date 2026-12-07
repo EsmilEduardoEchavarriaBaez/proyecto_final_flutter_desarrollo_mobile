@@ -51,4 +51,85 @@ void main() {
     expect(find.byIcon(Icons.wifi_off), findsWidgets);
     expect(find.byIcon(Icons.settings), findsWidgets);
   });
+
+  testWidgets(
+    'abrir detalle de un favorito en MainShell no duplica Hero tags (PA-06)',
+    (tester) async {
+      final connectivity = FakeConnectivityRepository();
+      final favorites = FakeFavoriteRepository();
+      await favorites.toggle(bulbasaur.id);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            pokemonRepositoryProvider.overrideWithValue(
+              FakePokemonRepository(stored: [bulbasaur]),
+            ),
+            favoriteRepositoryProvider.overrideWithValue(favorites),
+            connectivityRepositoryProvider.overrideWithValue(connectivity),
+            apiHealthCheckerProvider.overrideWithValue(FakeApiHealthChecker()),
+            syncRepositoryProvider.overrideWithValue(
+              SyncRepositoryImpl(
+                connectivity: connectivity,
+                healthChecker: FakeApiHealthChecker(),
+              ),
+            ),
+          ],
+          child: const PokedexApp(),
+        ),
+      );
+
+      connectivity.emit(ConnectivityStatus.offline);
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pump();
+
+      await tester.tap(find.text('Bulbasaur').first);
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('#0001'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'reconectar desde offline dispara sincronización automática (PA-07)',
+    (tester) async {
+      final connectivity = FakeConnectivityRepository();
+      final repository = FakePokemonRepository(stored: [bulbasaur]);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            pokemonRepositoryProvider.overrideWithValue(repository),
+            favoriteRepositoryProvider.overrideWithValue(
+              FakeFavoriteRepository(),
+            ),
+            connectivityRepositoryProvider.overrideWithValue(connectivity),
+            apiHealthCheckerProvider.overrideWithValue(FakeApiHealthChecker()),
+            syncRepositoryProvider.overrideWithValue(
+              SyncRepositoryImpl(
+                connectivity: connectivity,
+                healthChecker: FakeApiHealthChecker(),
+              ),
+            ),
+          ],
+          child: const PokedexApp(),
+        ),
+      );
+
+      // Primero entra en offline.
+      connectivity.emit(ConnectivityStatus.offline);
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pump();
+      final callsWhileOffline = repository.syncCalls.length;
+
+      // Restablece red sin tocar la UI (offline → verifying → online).
+      connectivity.emit(ConnectivityStatus.online);
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pump();
+
+      expect(repository.syncCalls.length, greaterThan(callsWhileOffline));
+      expect(repository.syncCalls.last, isTrue);
+    },
+  );
 }

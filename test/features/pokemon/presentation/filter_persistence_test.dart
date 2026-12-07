@@ -51,15 +51,28 @@ void main() {
     expect(container.read(pokemonFilterProvider).types, {'fire'});
   });
 
-  test('el texto de búsqueda no se guarda', () async {
-    final prefs = FakeFilterPreferences();
-    final container = ProviderContainer(
-      overrides: [filterPreferencesProvider.overrideWithValue(prefs)],
-    );
-    addTearDown(container.dispose);
+  test(
+    'el texto de búsqueda se guarda y restaura entre sesiones (RF-FIL-04)',
+    () async {
+      final prefs = FakeFilterPreferences();
+      final container = ProviderContainer(
+        overrides: [filterPreferencesProvider.overrideWithValue(prefs)],
+      );
+      addTearDown(container.dispose);
 
-    container.read(pokemonFilterProvider.notifier).setQuery('pika');
+      container.read(pokemonFilterProvider.notifier).setQuery('pika');
 
-    expect(prefs.stored, isNull);
-  });
+      expect(prefs.stored?.nameQuery, 'pika');
+
+      final restoredContainer = ProviderContainer(
+        overrides: [filterPreferencesProvider.overrideWithValue(prefs)],
+      );
+      addTearDown(restoredContainer.dispose);
+
+      restoredContainer.read(pokemonFilterProvider);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(restoredContainer.read(pokemonFilterProvider).nameQuery, 'pika');
+    },
+  );
 }

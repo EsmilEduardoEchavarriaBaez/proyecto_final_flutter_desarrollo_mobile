@@ -250,6 +250,9 @@ class PokemonLocalDataSource {
                 slot: Value(i + 1),
               ),
         ]);
+        batch.insertAll(_db.formMoveTable, [
+          for (final form in detail.forms) ...form.moves,
+        ]);
       });
 
       await _replaceEvolutions(detail);
@@ -319,6 +322,7 @@ class PokemonLocalDataSource {
         _db.evolutionTable,
         _db.formTable,
         _db.formTypeTable,
+        _db.formMoveTable,
         _db.typeMatchupTable,
         _db.syncMetadataTable,
       },
@@ -468,9 +472,16 @@ class PokemonLocalDataSource {
     ];
   }
 
-  Future<List<({FormRow form, List<String> types})>> _formsOf(
-    int pokemonId,
-  ) async {
+  Future<
+    List<
+      ({
+        FormRow form,
+        List<String> types,
+        List<({FormMoveRow link, String name})> moves,
+      })
+    >
+  >
+  _formsOf(int pokemonId) async {
     final form = _db.formTable;
     final link = _db.formTypeTable;
     final type = _db.typeTable;
@@ -496,7 +507,36 @@ class PokemonLocalDataSource {
       );
       if (typeRow != null) entry.types.add(typeRow.name);
     }
-    return grouped.values.toList();
+
+    final formIds = grouped.keys.toList();
+    final movesByForm = <int, List<({FormMoveRow link, String name})>>{};
+    if (formIds.isNotEmpty) {
+      final formMove = _db.formMoveTable;
+      final move = _db.moveTable;
+      final moveRows =
+          await (_db.select(formMove).join([
+                  innerJoin(move, move.id.equalsExp(formMove.moveId)),
+                ])
+                ..where(formMove.formId.isIn(formIds))
+                ..orderBy([OrderingTerm.asc(formMove.rowId)]))
+              .get();
+      for (final row in moveRows) {
+        final linkRow = row.readTable(formMove);
+        movesByForm.putIfAbsent(linkRow.formId, () => []).add((
+          link: linkRow,
+          name: row.readTable(move).name,
+        ));
+      }
+    }
+
+    return [
+      for (final entry in grouped.values)
+        (
+          form: entry.form,
+          types: entry.types,
+          moves: movesByForm[entry.form.id] ?? const [],
+        ),
+    ];
   }
 
   /// Multiplicadores de cada tipo atacante contra los tipos del Pokémon.

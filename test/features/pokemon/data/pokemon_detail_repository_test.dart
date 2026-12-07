@@ -160,6 +160,30 @@ void main() {
       );
       expect(metadata!.status, SyncState.failed);
     });
+
+    test(
+      'un fallo inicial no se sobrescribe con null y reabrir con red sí carga',
+      () async {
+        remote.detailFailure = const ServerFailure();
+
+        final events = <Object?>[];
+        final sub = repository
+            .watchDetail(6)
+            .listen(events.add, onError: events.add);
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+        await sub.cancel();
+
+        // El último evento debe ser el Failure, nunca un `null` posterior de
+        // `sync_metadata_table` que tape el error y el botón «Reintentar».
+        expect(events, isNotEmpty);
+        expect(events.last, isA<ServerFailure>());
+
+        // Al volver la API y volver a suscribirse, el detalle carga completo.
+        remote.detailFailure = null;
+        final recovered = await firstDetail(6);
+        expect(recovered.pokemon.name, 'charizard');
+      },
+    );
   });
 
   group('con detalle guardado', () {

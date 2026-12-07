@@ -116,10 +116,15 @@ class PokemonForm {
     this.imageUrl,
     this.isDefault = false,
     this.shinyImageUrl,
+    this.moves = const [],
   });
   final String name; // charizard-mega-x, raichu-alola...
   final List<String> types;
   final String? imageUrl;
   final bool isDefault;
   final String? shinyImageUrl;
+
+  /// Movimientos propios de esta variante (vacío en la forma por defecto, que
+  /// usa [PokemonDetail.moves]).
+  final List<PokemonMove> moves;
 }

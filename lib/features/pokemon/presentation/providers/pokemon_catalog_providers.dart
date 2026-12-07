@@ -21,7 +21,7 @@ class PokemonFilterNotifier extends Notifier<PokemonFilter> {
   Future<void> _restore() async {
     final saved = await ref.read(filterPreferencesProvider).load();
     if (saved == null || _userChanged) return;
-    state = saved.copyWith(nameQuery: state.nameQuery);
+    state = saved;
   }
 
   void _update(PokemonFilter next) {
@@ -30,8 +30,8 @@ class PokemonFilterNotifier extends Notifier<PokemonFilter> {
     unawaited(ref.read(filterPreferencesProvider).save(next));
   }
 
-  /// El texto de búsqueda no se guarda entre sesiones.
-  void setQuery(String value) => state = state.copyWith(nameQuery: value);
+  /// Conserva también el texto de búsqueda entre sesiones (RF-FIL-04).
+  void setQuery(String value) => _update(state.copyWith(nameQuery: value));
 
   void setTypes(Set<String> value) => _update(state.copyWith(types: value));
 

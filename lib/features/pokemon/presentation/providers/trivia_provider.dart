@@ -3,12 +3,15 @@ import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/cache/pokemon_image_cache.dart';
 import '../../domain/entities/pokemon.dart';
 import '../../domain/entities/pokemon_filter.dart';
+import '../../domain/entities/sync_status.dart';
 import '../../domain/entities/trivia.dart';
 import '../../domain/trivia/trivia_game.dart';
 import '../../domain/trivia/trivia_scoring.dart';
 import '../../pokemon_dependencies.dart';
+import 'service_status_provider.dart';
 
 /// Generador aleatorio. En pruebas se reemplaza por uno con semilla fija.
 final triviaRandomProvider = Provider<Random>((ref) => Random());
@@ -123,8 +126,10 @@ class TriviaNotifier extends Notifier<TriviaState> {
         .watchPokemon(const PokemonFilter())
         .first;
 
+    final pool = await _selectPlayablePool(pokemon);
+
     final game = TriviaGame.start(
-      pokemon: pokemon,
+      pokemon: pool,
       questionCount: targetCount,
       random: ref.read(triviaRandomProvider),
     );
@@ -262,6 +267,47 @@ class TriviaNotifier extends Notifier<TriviaState> {
     state = state.copyWith(unlocked: unlocked, saveFailed: saveFailed);
   }
 
+  /// Sin conexión, prioriza los Pokémon cuya imagen ya está en caché de disco
+  /// para que las siluetas se vean reales en PA-11; si hay menos del mínimo,
+  /// usa el catálogo completo.
+  ///
+  /// Comprueba en lotes concurrentes sobre una copia barajada y se detiene al
+  /// reunir un pool suficiente (`_cachedPoolTarget`) para no recorrer los
+  /// ~1,025 registros uno a uno.
+  static const int _cachedPoolTarget = 60;
+  static const int _cacheCheckBatchSize = 16;
+
+  Future<List<Pokemon>> _selectPlayablePool(List<Pokemon> pokemon) async {
+    if (pokemon.length < TriviaGame.minimumPokemon) return pokemon;
+    try {
+      if (ref.read(serviceStatusProvider) == ServiceStatus.online) {
+        return pokemon;
+      }
+      final cache = ref.read(imageCacheServiceProvider);
+      final candidates = List<Pokemon>.of(pokemon)
+        ..shuffle(ref.read(triviaRandomProvider));
+      final cached = <Pokemon>[];
+
+      for (var i = 0; i < candidates.length; i += _cacheCheckBatchSize) {
+        final end = (i + _cacheCheckBatchSize).clamp(0, candidates.length);
+        final batch = candidates.sublist(i, end);
+        final hits = await Future.wait([
+          for (final item in batch)
+            (item.imageUrl != null && item.imageUrl!.isNotEmpty)
+                ? cache.isCached(item.imageUrl!)
+                : Future.value(false),
+        ]);
+        for (var j = 0; j < batch.length; j++) {
+          if (hits[j]) cached.add(batch[j]);
+        }
+        if (cached.length >= _cachedPoolTarget) break;
+      }
+      return cached.length >= TriviaGame.minimumPokemon ? cached : pokemon;
+    } catch (_) {
+      return pokemon;
+    }
+  }
+
   void _cancelTimers() {
     _ticker?.cancel();
     _next?.cancel();
@@ -276,4 +322,9 @@ final triviaProvider = NotifierProvider<TriviaNotifier, TriviaState>(
 /// Historial de partidas, del más reciente al más antiguo.
 final triviaRankingProvider = StreamProvider<List<TriviaResult>>((ref) {
   return ref.watch(triviaRepositoryProvider).watchRanking();
+});
+
+/// Logros desbloqueados persistidos en la base local (RF-TRV-04, PA-11).
+final triviaAchievementsProvider = StreamProvider<List<Achievement>>((ref) {
+  return ref.watch(triviaRepositoryProvider).watchAchievements();
 });

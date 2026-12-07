@@ -22,6 +22,15 @@ class _PokemonSearchBarState extends ConsumerState<PokemonSearchBar> {
   final _controller = TextEditingController();
   Timer? _timer;
 
+  @override
+  void initState() {
+    super.initState();
+    final initialQuery = ref.read(pokemonFilterProvider).nameQuery;
+    if (initialQuery.isNotEmpty) {
+      _controller.text = initialQuery;
+    }
+  }
+
   void _onChanged(String text) {
     _timer?.cancel();
     _timer = Timer(_debounce, () {
@@ -44,6 +53,20 @@ class _PokemonSearchBarState extends ConsumerState<PokemonSearchBar> {
 
   @override
   Widget build(BuildContext context) {
+    // Sincroniza el campo de texto cuando se restaura una búsqueda guardada
+    // entre sesiones (RF-FIL-04).
+    ref.listen<String>(
+      pokemonFilterProvider.select((filter) => filter.nameQuery),
+      (previous, next) {
+        if (_timer?.isActive ?? false) return;
+        if (_controller.text.trim() == next) return;
+        _controller.value = TextEditingValue(
+          text: next,
+          selection: TextSelection.collapsed(offset: next.length),
+        );
+      },
+    );
+
     final activeFilters = activeFilterCount(ref.watch(pokemonFilterProvider));
     final colorScheme = Theme.of(context).colorScheme;
 

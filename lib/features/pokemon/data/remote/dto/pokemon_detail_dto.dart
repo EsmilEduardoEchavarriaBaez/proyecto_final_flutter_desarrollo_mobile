@@ -37,16 +37,7 @@ class PokemonDetailDto {
         for (final row in json['pokemonabilities'] as List<dynamic>)
           AbilityDto.fromJson(row as Map<String, dynamic>),
       ],
-      moves: [
-        for (final row in json['pokemonmoves'] as List<dynamic>)
-          MoveDto(
-            id: row['move']['id'] as int,
-            name: row['move']['name'] as String,
-            versionGroup: row['versiongroup']['name'] as String,
-            learnMethod: row['movelearnmethod']['name'] as String,
-            level: row['level'] as int? ?? 0,
-          ),
-      ],
+      moves: MoveDto.listFromJson(json['pokemonmoves']),
       eggGroups: [
         for (final row in species?['pokemonegggroups'] as List<dynamic>? ?? [])
           (
@@ -136,6 +127,19 @@ class MoveDto {
     required this.level,
   });
 
+  static List<MoveDto> listFromJson(Object? rows) {
+    return [
+      for (final row in rows as List<dynamic>? ?? const [])
+        MoveDto(
+          id: row['move']['id'] as int,
+          name: row['move']['name'] as String,
+          versionGroup: row['versiongroup']['name'] as String,
+          learnMethod: row['movelearnmethod']['name'] as String,
+          level: row['level'] as int? ?? 0,
+        ),
+    ];
+  }
+
   final int id;
   final String name;
   final String versionGroup;
@@ -209,6 +213,7 @@ class VarietyDto {
     required this.types,
     this.imageUrl,
     this.shinyImageUrl,
+    this.moves = const [],
   });
 
   factory VarietyDto.fromJson(Map<String, dynamic> json) {
@@ -220,6 +225,7 @@ class VarietyDto {
       types: PokemonTypeDto.listFromJson(json['pokemontypes']),
       imageUrl: sprites.imageUrl,
       shinyImageUrl: sprites.shinyImageUrl,
+      moves: MoveDto.listFromJson(json['pokemonmoves']),
     );
   }
 
@@ -229,6 +235,7 @@ class VarietyDto {
   final List<PokemonTypeDto> types;
   final String? imageUrl;
   final String? shinyImageUrl;
+  final List<MoveDto> moves;
 }
 
 /// Tabla de tipos de la consulta `TypeChart` (RF-DET-06).

@@ -71,7 +71,11 @@ class PokemonDetailMapper {
           ),
       ],
       moves: [
-        for (final move in _uniqueBy(dto.moves, (m) => m.id))
+        for (final move in _uniqueBy([
+          ...dto.moves,
+          for (final variety in dto.varieties)
+            if (!variety.isDefault) ...variety.moves,
+        ], (m) => m.id))
           MoveTableCompanion.insert(id: Value(move.id), name: move.name),
       ],
       pokemonMoves: [
@@ -127,6 +131,24 @@ class PokemonDetailMapper {
             types: [
               for (final type in variety.types) (id: type.id, name: type.name),
             ],
+            // La forma por defecto usa `pokemon_move_table` para no duplicar filas.
+            moves: variety.isDefault
+                ? const []
+                : [
+                    for (final move in _uniqueBy(
+                      variety.moves,
+                      (m) => (m.id, m.versionGroup, m.learnMethod),
+                    ))
+                      FormMoveTableCompanion.insert(
+                        formId: variety.id,
+                        moveId: move.id,
+                        versionGroup: move.versionGroup,
+                        learnMethod: move.learnMethod,
+                        levelLearned: Value(
+                          move.learnMethod == 'level-up' ? move.level : null,
+                        ),
+                      ),
+                  ],
           ),
       ],
     );
@@ -278,6 +300,15 @@ class PokemonDetailMapper {
             imageUrl: item.form.imageUrl,
             shinyImageUrl: item.form.shinyImageUrl,
             isDefault: item.form.isDefault,
+            moves: [
+              for (final move in item.moves)
+                PokemonMove(
+                  name: move.name,
+                  versionGroup: move.link.versionGroup,
+                  learnMethod: move.link.learnMethod,
+                  levelLearned: move.link.levelLearned,
+                ),
+            ],
           ),
       ],
       typeMatchups: combineMatchups(record.typeMatchups),

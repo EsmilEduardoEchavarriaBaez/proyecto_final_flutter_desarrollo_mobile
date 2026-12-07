@@ -87,6 +87,9 @@ class FakePokemonRepository implements PokemonRepository {
   Future<int> verifyCatalogIntegrity() async => 0;
 
   @override
+  Future<bool> verifyPokemonIntegrity(int id) async => false;
+
+  @override
   Future<int> countLocal() async => _pokemon.length;
 
   /// Aplica búsqueda, filtros y orden usando las reglas del dominio.

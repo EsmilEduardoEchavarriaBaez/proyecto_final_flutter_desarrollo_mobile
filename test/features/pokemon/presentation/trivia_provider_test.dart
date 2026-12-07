@@ -12,6 +12,8 @@ import 'package:proyecto_final_flutter_desarrollo_mobile/features/pokemon/domain
 import 'package:proyecto_final_flutter_desarrollo_mobile/features/pokemon/pokemon_dependencies.dart';
 import 'package:proyecto_final_flutter_desarrollo_mobile/features/pokemon/presentation/providers/trivia_provider.dart';
 
+import '../../../helpers/fake_sync_repository.dart';
+
 class _FakePokemonRepository implements PokemonRepository {
   _FakePokemonRepository(this.items);
 
@@ -29,6 +31,9 @@ class _FakePokemonRepository implements PokemonRepository {
 
   @override
   Future<int> verifyCatalogIntegrity() async => 0;
+
+  @override
+  Future<bool> verifyPokemonIntegrity(int id) async => false;
 
   @override
   Future<int> countLocal() async => items.length;
@@ -76,6 +81,7 @@ ProviderContainer _container(List<Pokemon> items, TriviaRepository trivia) {
         _FakePokemonRepository(items),
       ),
       triviaRepositoryProvider.overrideWithValue(trivia),
+      syncRepositoryProvider.overrideWithValue(FakeSyncRepository()),
       triviaRandomProvider.overrideWithValue(Random(1)),
     ],
   );
@@ -180,6 +186,7 @@ void main() {
         triviaRepositoryProvider.overrideWithValue(
           _FakeTriviaRepository()..failOnSave = true,
         ),
+        syncRepositoryProvider.overrideWithValue(FakeSyncRepository()),
         triviaRandomProvider.overrideWithValue(Random(1)),
       ],
     );

@@ -1,11 +1,17 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/error/failures.dart';
+import '../../../connectivity/presentation/widgets/connectivity_indicator.dart';
 import '../../domain/entities/pokemon.dart';
 import '../../domain/entities/pokemon_detail.dart';
+import '../../domain/entities/sync_status.dart';
+import '../../pokemon_dependencies.dart';
 import '../providers/favorites_provider.dart';
 import '../providers/pokemon_detail_provider.dart';
+import '../providers/service_status_provider.dart';
 import '../widgets/catalog_message.dart';
 import '../widgets/detail/abilities_section.dart';
 import '../widgets/detail/evolutions_section.dart';
@@ -33,12 +39,48 @@ class PokemonDetailPage extends ConsumerStatefulWidget {
 class _PokemonDetailPageState extends ConsumerState<PokemonDetailPage> {
   String? _selectedFormName;
   bool _showShiny = false;
+  bool _integrityChecked = false;
+
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(_verifyIntegrityIfOnline);
+  }
+
+  Future<void> _verifyIntegrityIfOnline() async {
+    if (!mounted || _integrityChecked) return;
+    if (ref.read(serviceStatusProvider) != ServiceStatus.online) return;
+    _integrityChecked = true;
+    try {
+      await ref
+          .read(pokemonRepositoryProvider)
+          .verifyPokemonIntegrity(widget.pokemon.id);
+    } catch (_) {
+      // Si falla la comprobación en segundo plano, se conservan los datos locales.
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final pokemon = widget.pokemon;
-    final detailAsync = ref.watch(pokemonDetailProvider(pokemon.id));
+    // Si la red vuelve a `online` mientras estamos en el detalle:
+    // - si aún no hay detalle descargado, reintenta descargarlo;
+    // - si ya había detalle, ejecuta la comprobación de integridad (PA-16).
+    ref.listen<ServiceStatus>(serviceStatusProvider, (previous, next) {
+      if (next != ServiceStatus.online) return;
+      final current = ref.read(pokemonDetailProvider(widget.pokemon.id));
+      if (current.hasError || current.value == null) {
+        ref.invalidate(pokemonDetailProvider(widget.pokemon.id));
+      } else if (!_integrityChecked) {
+        unawaited(_verifyIntegrityIfOnline());
+      }
+    });
+
+    final theme = Theme.of(context);
+    final detailAsync = ref.watch(pokemonDetailProvider(widget.pokemon.id));
     final detailData = detailAsync.value;
+    // Lee siempre la versión reactiva de la base local cuando está disponible
+    // para reflejar restauraciones en vivo (PA-16).
+    final pokemon = detailData?.pokemon ?? widget.pokemon;
     final activeForm = _resolveActiveForm(detailData);
 
     final normalImageUrl =
@@ -54,9 +96,15 @@ class _PokemonDetailPageState extends ConsumerState<PokemonDetailPage> {
 
     final displayTypes = (activeForm != null && activeForm.types.isNotEmpty)
         ? activeForm.types
-        : (detailData != null && detailData.pokemon.types.isNotEmpty)
-        ? detailData.pokemon.types
         : pokemon.types;
+
+    final typeColor = displayTypes.isEmpty
+        ? Colors.grey
+        : pokemonTypeColor(displayTypes.first);
+    final headerBackground = Color.alphaBlend(
+      typeColor.withValues(alpha: 0.25),
+      theme.colorScheme.surface,
+    );
 
     final name = formatPokemonSlug(pokemon.name);
     final activeDisplayName = activeForm != null
@@ -67,6 +115,7 @@ class _PokemonDetailPageState extends ConsumerState<PokemonDetailPage> {
 
     return Scaffold(
       appBar: AppBar(
+        backgroundColor: headerBackground,
         title: Text(name),
         actions: [
           IconButton(
@@ -90,88 +139,141 @@ class _PokemonDetailPageState extends ConsumerState<PokemonDetailPage> {
           FavoriteButton(pokemonId: pokemon.id),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
+      body: Column(
         children: [
-          Center(
-            child: Hero(
-              tag: 'pokemon-${pokemon.id}',
-              child: PokemonImage(imageUrl: displayImageUrl, size: 180),
-            ),
-          ),
-          if (hasShiny) ...[
-            const SizedBox(height: 12),
-            Center(
-              child: Semantics(
-                button: true,
-                toggled: _showShiny,
-                label: _showShiny
-                    ? 'Mostrando versión shiny, tocar para ver versión normal'
-                    : 'Mostrando versión normal, tocar para ver versión shiny',
-                child: _showShiny
-                    ? FilledButton.tonalIcon(
-                        style: FilledButton.styleFrom(
-                          minimumSize: const Size(48, 48),
-                        ),
-                        onPressed: () => setState(() => _showShiny = false),
-                        icon: const Icon(Icons.auto_awesome),
-                        label: const Text('Shiny'),
-                      )
-                    : OutlinedButton.icon(
-                        style: OutlinedButton.styleFrom(
-                          minimumSize: const Size(48, 48),
-                        ),
-                        onPressed: () => setState(() => _showShiny = true),
-                        icon: const Icon(Icons.auto_awesome_outlined),
-                        label: const Text('Ver shiny'),
-                      ),
-              ),
-            ),
-          ],
-          const SizedBox(height: 16),
-          Text(
-            formatDexNumber(pokemon.dexNumber),
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          if (displayTypes.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Wrap(
-              alignment: WrapAlignment.center,
-              spacing: 8,
-              runSpacing: 8,
+          const LocalDataStatusBanner(),
+          Expanded(
+            child: ListView(
+              padding: EdgeInsets.zero,
               children: [
-                for (final type in displayTypes) PokemonTypeChip(type: type),
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 250),
+                  width: double.infinity,
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+                  decoration: BoxDecoration(
+                    color: headerBackground,
+                    borderRadius: const BorderRadius.vertical(
+                      bottom: Radius.circular(28),
+                    ),
+                  ),
+                  child: Column(
+                    children: [
+                      Center(
+                        child: Semantics(
+                          image: true,
+                          label: 'Ilustración de $activeDisplayName',
+                          child: Hero(
+                            tag: 'pokemon-${pokemon.id}',
+                            child: PokemonImage(
+                              imageUrl: displayImageUrl,
+                              size: 180,
+                            ),
+                          ),
+                        ),
+                      ),
+                      if (hasShiny) ...[
+                        const SizedBox(height: 12),
+                        Center(
+                          child: Semantics(
+                            button: true,
+                            toggled: _showShiny,
+                            label: _showShiny
+                                ? 'Mostrando versión shiny, tocar para ver versión normal'
+                                : 'Mostrando versión normal, tocar para ver versión shiny',
+                            child: _showShiny
+                                ? FilledButton.tonalIcon(
+                                    style: FilledButton.styleFrom(
+                                      minimumSize: const Size(48, 48),
+                                    ),
+                                    onPressed: () =>
+                                        setState(() => _showShiny = false),
+                                    icon: const Icon(Icons.auto_awesome),
+                                    label: const Text('Shiny'),
+                                  )
+                                : OutlinedButton.icon(
+                                    style: OutlinedButton.styleFrom(
+                                      minimumSize: const Size(48, 48),
+                                    ),
+                                    onPressed: () =>
+                                        setState(() => _showShiny = true),
+                                    icon: const Icon(
+                                      Icons.auto_awesome_outlined,
+                                    ),
+                                    label: const Text('Ver shiny'),
+                                  ),
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 16),
+                      Text(
+                        formatDexNumber(pokemon.dexNumber),
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.titleMedium,
+                      ),
+                      if (displayTypes.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        Wrap(
+                          alignment: WrapAlignment.center,
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            for (final type in displayTypes)
+                              PokemonTypeChip(type: type),
+                          ],
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (detailData != null &&
+                          detailData.forms.length > 1) ...[
+                        _FormsSelector(
+                          forms: detailData.forms,
+                          selectedName: activeForm?.name,
+                          onSelected: (formName) =>
+                              setState(() => _selectedFormName = formName),
+                        ),
+                        const SizedBox(height: 16),
+                      ],
+                      switch (detailAsync) {
+                        AsyncData(:final value?) => _DetailBody(
+                          detail: value,
+                          moves:
+                              (activeForm != null &&
+                                  activeForm.moves.isNotEmpty)
+                              ? activeForm.moves
+                              : value.moves,
+                        ),
+                        AsyncError(:final error) => CatalogMessage(
+                          icon: Icons.error_outline,
+                          title: 'No se pudo leer el detalle',
+                          message: error is Failure
+                              ? error.message
+                              : 'Inténtalo de nuevo más tarde.',
+                          onRetry: () =>
+                              ref.invalidate(pokemonDetailProvider(pokemon.id)),
+                        ),
+                        AsyncData() => CatalogMessage(
+                          icon: Icons.cloud_download,
+                          title: 'Detalle no disponible',
+                          message:
+                              'Aún no se ha descargado. Conéctate para verlo.',
+                          onRetry: () =>
+                              ref.invalidate(pokemonDetailProvider(pokemon.id)),
+                        ),
+                        _ => const Center(child: CircularProgressIndicator()),
+                      },
+                    ],
+                  ),
+                ),
               ],
             ),
-          ],
-          if (detailData != null && detailData.forms.length > 1) ...[
-            const SizedBox(height: 16),
-            _FormsSelector(
-              forms: detailData.forms,
-              selectedName: activeForm?.name,
-              onSelected: (formName) =>
-                  setState(() => _selectedFormName = formName),
-            ),
-          ],
-          const SizedBox(height: 16),
-          switch (detailAsync) {
-            AsyncData(:final value?) => _DetailBody(detail: value),
-            AsyncError(:final error) => CatalogMessage(
-              icon: Icons.error_outline,
-              title: 'No se pudo leer el detalle',
-              message: error is Failure
-                  ? error.message
-                  : 'Inténtalo de nuevo más tarde.',
-              onRetry: () => ref.invalidate(pokemonDetailProvider(pokemon.id)),
-            ),
-            AsyncData() => const CatalogMessage(
-              icon: Icons.cloud_download,
-              title: 'Detalle no disponible',
-              message: 'Aún no se ha descargado. Conéctate para verlo.',
-            ),
-            _ => const Center(child: CircularProgressIndicator()),
-          },
+          ),
         ],
       ),
     );
@@ -234,9 +336,10 @@ class _FormsSelector extends StatelessWidget {
 /// Secciones del detalle: estadísticas, habilidades, evoluciones, metadatos y
 /// matchups.
 class _DetailBody extends StatelessWidget {
-  const _DetailBody({required this.detail});
+  const _DetailBody({required this.detail, required this.moves});
 
   final PokemonDetail detail;
+  final List<PokemonMove> moves;
 
   @override
   Widget build(BuildContext context) {
@@ -257,7 +360,7 @@ class _DetailBody extends StatelessWidget {
         const SizedBox(height: 24),
         TypeMatchupsSection(matchups: detail.typeMatchups),
         const SizedBox(height: 24),
-        MovesSection(moves: detail.moves),
+        MovesSection(moves: moves),
       ],
     );
   }

@@ -6,10 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// Preferencias globales de apariencia e idioma (RF-COM-05, RF-COM-06).
 class AppSettings {
-  const AppSettings({
-    this.themeMode = ThemeMode.system,
-    this.localeCode,
-  });
+  const AppSettings({this.themeMode = ThemeMode.system, this.localeCode});
 
   final ThemeMode themeMode;
 
@@ -93,9 +90,7 @@ class AppSettingsNotifier extends Notifier<AppSettings> {
   void _update(AppSettings next) {
     _userChanged = true;
     state = next;
-    unawaited(
-      ref.read(appSettingsStoreProvider).save(next).catchError((_) {}),
-    );
+    unawaited(ref.read(appSettingsStoreProvider).save(next).catchError((_) {}));
   }
 
   void setThemeMode(ThemeMode mode) => _update(state.copyWith(themeMode: mode));

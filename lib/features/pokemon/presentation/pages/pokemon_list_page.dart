@@ -8,6 +8,7 @@ import '../../../connectivity/presentation/widgets/connectivity_indicator.dart';
 import '../../../settings/presentation/widgets/settings_action_button.dart';
 import '../../domain/entities/pokemon.dart';
 import '../../domain/filter/pokemon_filter_rules.dart';
+import '../providers/catalog_sync_info_provider.dart';
 import '../providers/pokemon_catalog_providers.dart';
 import '../providers/service_status_provider.dart';
 import '../widgets/catalog_message.dart';
@@ -30,6 +31,7 @@ class PokemonListPage extends ConsumerWidget {
     final catalog = ref.watch(pokemonListProvider);
     final localCount = ref.watch(localPokemonCountProvider).value ?? 0;
     final sync = ref.watch(catalogSyncProvider);
+    final syncInfo = ref.watch(catalogSyncInfoProvider);
     final filter = ref.watch(pokemonFilterProvider);
     final query = filter.nameQuery;
     final activeFilters = activeFilterCount(filter);
@@ -37,7 +39,7 @@ class PokemonListPage extends ConsumerWidget {
     final isSyncing = sync.isLoading;
     // Mientras se vuelve a intentar, el error anterior deja de mostrarse.
     final syncError = isSyncing ? null : sync.error;
-    final isPartial = (isSyncing || syncError != null) && localCount > 0;
+    final isPartial = syncInfo.isPartial && localCount > 0;
 
     Future<void> retry() async {
       unawaited(ref.read(serviceStatusProvider.notifier).recheck());
@@ -57,6 +59,7 @@ class PokemonListPage extends ConsumerWidget {
       ),
       body: Column(
         children: [
+          const LocalDataStatusBanner(),
           const PokemonSearchBar(),
           if (isPartial) _PartialCatalogNotice(count: localCount),
           Expanded(

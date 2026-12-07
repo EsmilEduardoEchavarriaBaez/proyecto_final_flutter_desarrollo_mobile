@@ -110,38 +110,43 @@ La pantalla observa dos providers distintos:
 | `pokemonListProvider` | Los Pokémon guardados en la base local | Pintar la lista |
 | `catalogSyncProvider` | El estado de la sincronización (en curso, error, terminada) | Barra de progreso, mensaje de error y «Reintentar» |
 
-### Tecnologías
+### Tecnologías (`RNF-MAN-04`)
 
-| Paquete | Uso |
+| Paquete | Justificación y uso |
 |---|---|
-| `drift` + `drift_flutter` | Base de datos local SQLite con consultas reactivas |
-| `flutter_riverpod` | Manejo de estado e inyección de dependencias |
-| `graphql` | Cliente GraphQL para PokeAPI |
-| `connectivity_plus` | Estado de la red del dispositivo |
-| `cached_network_image` | Imágenes con caché en disco |
+| `drift` + `drift_flutter` | Base de datos local SQLite tipada con consultas reactivas (`Stream`), transacciones atómicas y migraciones versionadas en hilo secundario. |
+| `flutter_riverpod` | Manejo de estado reactivo e inyección de dependencias sustituibles para pruebas y desacople por capas. |
+| `graphql` | Cliente GraphQL ligero para consultar PokeAPI (`v1beta2`) con `FetchPolicy.noCache` (la caché persistente es SQLite). |
+| `connectivity_plus` | Detección en tiempo real del estado de red del dispositivo para el indicador global y la reconexión automática. |
+| `cached_network_image` | Carga y visualización de sprites/artwork integrados con la caché en disco y respaldo visual ante ausencia de red. |
+| `flutter_cache_manager` | Política explícita de caché de imágenes en disco (`pokedex_images`: máx. 300 objetos, vigencia de 30 días) y precarga en segundo plano. |
+| `shared_preferences` | Persistencia clave-valor de búsqueda, filtros, ordenación (`RF-FIL-04`), tema e idioma (`RF-COM-05`, `RF-COM-06`) sin migraciones SQLite. |
+| `share_plus` | Exportación y envío nativo de la tarjeta infográfica «Pokémon Card» en formato PNG (`RF-COM-01`, `RF-DET-10`). |
+| `intl` | Soporte oficial de internacionalización (`AppLocalizations` en español e inglés para `RF-TRV-06` y ajustes). |
 
 ## Modelo de datos local
 
 Base SQLite (`pokedex.sqlite`) definida con Drift en
-[`lib/core/database/`](lib/core/database). Esquema actual: **v3**.
+[`lib/core/database/`](lib/core/database). Esquema actual: **v4**.
 
 | Grupo | Tablas | Para qué |
 |---|---|---|
 | Catálogo | `pokemon_table` | Número, nombre, generación, total base, altura, peso e imagen |
 | Tipos | `type_table`, `pokemon_type_table`, `type_matchup_table` | Tipos normalizados (con su `slot`) y tabla de efectividad 18 × 18 |
-| Detalle | `stat_table`, `ability_table`, `pokemon_ability_table`, `move_table`, `pokemon_move_table`, `evolution_table`, `form_table`, `form_type_table`, `egg_group_table`, `pokemon_egg_group_table` | Se llenan al abrir el detalle de un Pokémon |
+| Detalle | `stat_table`, `ability_table`, `pokemon_ability_table`, `move_table`, `pokemon_move_table`, `evolution_table`, `form_table`, `form_type_table`, `form_move_table`, `egg_group_table`, `pokemon_egg_group_table` | Se llenan al abrir el detalle de un Pokémon (incluidos movimientos por variante en `form_move_table`) |
 | Usuario | `favorite_table`, `trivia_result_table`, `trivia_answer_table`, `achievement_table` | Datos propios; la sincronización nunca los toca |
 | Metadatos | `sync_metadata_table` | Estado de cada recurso: `pokemon_catalog`, `type_chart` y `pokemon_detail:<id>` |
 
 - **Sin duplicados:** las llaves son los ids de PokeAPI y se guardan con
   *upsert*; las relaciones de un Pokémon (tipos, estadísticas, movimientos...)
   se reemplazan completas dentro de la misma transacción.
-- **Índices:** nombre, generación y total base en `pokemon_table`, y tipo en
-  `pokemon_type_table`. Los usan la búsqueda, los filtros y el orden.
-- **Migraciones:** de v1 a v2 se reconstruye el catálogo (se vuelve a
-  descargar) y se conservan los favoritos. De v2 a v3 solo se agregan columnas
-  (`form_table.shiny_image_url` y `evolution_table.item`), sin perder datos;
-  lo comprueba `test/core/database_migration_test.dart`.
+- **Índices:** nombre, generación y total base en `pokemon_table`, tipo en
+  `pokemon_type_table`, y `(pokemon_id, version_group)` / `(form_id, version_group)`
+  en movimientos. Los usan la búsqueda, los filtros y el orden.
+- **Migraciones:** de v1 a v2 se reconstruye el catálogo conservando favoritos;
+  de v2 a v3 se agregan `form_table.shiny_image_url` y `evolution_table.item`;
+  de v3 a v4 se crea `form_move_table` sin perder datos; todo lo comprueba
+  `test/core/database_migration_test.dart`.
 
 ## Estrategia de sincronización
 
@@ -230,12 +235,11 @@ Decisiones sobre los datos (`PokemonDetailMapper`):
 |---|---|
 | Efecto de una habilidad | Texto en español; si no hay, el resumen en inglés. Máximo 160 caracteres, sin partir palabras |
 | Disparador de una evolución | PokeAPI da varias formas según el juego; se toma la principal: nivel, objeto, intercambio, amistad u hora, en ese orden |
-| Movimientos | Todos los version groups, en el orden de PokeAPI. Si uno se repite en el mismo version group y método, queda el de menor nivel |
-| Formas | Las variantes de la especie (regionales, mega, gigamax) con sus tipos e imagen shiny |
+| Movimientos | Todos los version groups, en el orden de PokeAPI; por defecto muestra el último version group y el método `level-up` (`RF-DET-05`). Si uno se repite en el mismo version group y método, queda el de menor nivel |
+| Formas | Las variantes de la especie (regionales, mega, gigamax) con sus tipos, imagen shiny y movimientos propios (`RF-DET-08`) |
 | Daño por tipo | El producto de los multiplicadores contra cada tipo del Pokémon |
 
-Limitaciones: la cadena evolutiva solo incluye Pokémon que ya están en el
-catálogo local (llave foránea), y de las variantes no se guardan movimientos.
+Limitaciones: la cadena evolutiva solo incluye Pokémon que ya están en el catálogo local (llave foránea).
 
 ### Consultas GraphQL y errores
 
@@ -289,9 +293,17 @@ La trivia funciona completamente sin conexión sobre el catálogo guardado en la
 
 Durante el desarrollo se utilizaron asistentes de IA como apoyo para revisión de arquitectura, generación de esqueletos de pruebas unitarias/de widget, auditoría de requisitos y redacción de documentación técnica. Todo el código integrado fue revisado, probado (`flutter analyze`, `flutter test` y `test/architecture_test.dart`) y comprendido por los integrantes del equipo.
 
-## Pendiente para la entrega final
+## Guía de verificación en vivo (`PA-08`, `PA-13`, `PA-16`)
 
-- Restauración de datos alterados remoto → local (`OF-19` a `OF-21`).
-- Reintentos automáticos con *backoff* integrados en el motor de sincronización y disparadores periódicos/reconexión.
-- Implementación en Drift de `TriviaRepository`.
-- Funcionalidades complementarias opcionales (tarjeta compartible) y ensayo final `PA-01` a `PA-16`.
+> Ejecutar la demostración funcional en modo `debug` (`flutter run`) para que estén visibles los logs `[PokeAPI]` en consola (`PA-02`, `PA-08`) y el interruptor de depuración.
+
+- **Simulación de API caída con red activa (`PA-08`):** abrir **Ajustes → Depuración → Simular API caída (depuración)** (`OutageSimulationSwitch`). Mientras está activo, el *health check* responde no disponible, el indicador muestra **Servicio no disponible** (nunca *Online*), los datos locales se conservan y al solicitar actualización se registran los reintentos con *backoff* exponencial (`1 s`, `2 s`) en consola con prefijo `[PokeAPI]`.
+- **Inspector de base de datos (`PA-09`, `PA-13`, `PA-16`):** abrir **Android Studio → App Inspection → Database Inspector** (seleccionando el proceso activo y la base `pokedex.sqlite`), o bien usar **Flutter DevTools** (extensión de Drift) o `adb shell sqlite3` en emulador para:
+  - Contar registros por tabla antes y después de tres sincronizaciones consecutivas (`PA-13`).
+  - Inspeccionar `sync_metadata_table` antes y después de interrumpir la sincronización (`PA-09`).
+  - Alterar una fila en `pokemon_table` (por ejemplo, `name`) y abrir el detalle del Pokémon con red activa para ver la restauración automática desde PokeAPI sin afectar `favorite_table`, `trivia_result_table` ni `achievement_table` (`PA-16`).
+
+## Evidencias y cierre
+
+- Guía de medición en modo `profile` (`RNF-REN-05`): [docs/evidencias/rendimiento-profile.md](docs/evidencias/rendimiento-profile.md).
+- Decisiones de arquitectura documentadas: [ADR 0001](docs/adr/0001-base-local-como-unica-fuente-de-lectura.md), [ADR 0002](docs/adr/0002-estrategia-de-sincronizacion-del-catalogo.md), [ADR 0003](docs/adr/0003-persistencia-de-filtros-y-preferencias.md) y [ADR 0004](docs/adr/0004-restauracion-remoto-a-local-y-backoff.md).

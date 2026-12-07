@@ -5,46 +5,69 @@ import '../../../../l10n/l10n.dart';
 import '../../../connectivity/presentation/widgets/connectivity_indicator.dart';
 import '../../../settings/presentation/widgets/settings_action_button.dart';
 import '../../domain/entities/pokemon.dart';
-import '../../domain/entities/trivia.dart';
 import '../../domain/trivia/trivia_game.dart';
 import '../../domain/trivia/trivia_scoring.dart';
+import '../providers/pokemon_catalog_providers.dart';
 import '../providers/trivia_provider.dart';
 import '../widgets/pokemon_formatters.dart';
 import '../widgets/pokemon_silhouette.dart';
 import 'ranking_page.dart';
 
 class TriviaPage extends ConsumerWidget {
-  const TriviaPage({super.key});
+  const TriviaPage({super.key, this.onGoToCatalog});
+
+  /// Lleva a la pestaña del catálogo desde el estado vacío (PA-15).
+  final VoidCallback? onGoToCatalog;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final state = ref.watch(triviaProvider);
     final notifier = ref.read(triviaProvider.notifier);
+    final localCount = ref.watch(localPokemonCountProvider).value;
+
+    final effectivePhase =
+        (state.phase == TriviaPhase.idle ||
+                state.phase == TriviaPhase.insufficient) &&
+            localCount != null
+        ? (localCount < TriviaGame.minimumPokemon
+              ? TriviaPhase.insufficient
+              : TriviaPhase.idle)
+        : state.phase;
 
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.triviaTitle),
         actions: const [ConnectivityIndicator(), SettingsActionButton()],
       ),
-      body: switch (state.phase) {
-        TriviaPhase.idle => _Intro(
-          questionCount: state.totalQuestions,
-          onQuestionCountChanged: notifier.setQuestionCount,
-          onStart: notifier.start,
-          onRanking: () => _openRanking(context),
-        ),
-        TriviaPhase.insufficient => _Insufficient(count: state.localCount),
-        TriviaPhase.playing => _Question(
-          state: state,
-          onAnswer: notifier.answer,
-        ),
-        TriviaPhase.finished => _Result(
-          state: state,
-          onRestart: notifier.start,
-          onRanking: () => _openRanking(context),
-        ),
-      },
+      body: Column(
+        children: [
+          const LocalDataStatusBanner(),
+          Expanded(
+            child: switch (effectivePhase) {
+              TriviaPhase.idle => _Intro(
+                questionCount: state.totalQuestions,
+                onQuestionCountChanged: notifier.setQuestionCount,
+                onStart: notifier.start,
+                onRanking: () => _openRanking(context),
+              ),
+              TriviaPhase.insufficient => _Insufficient(
+                count: localCount ?? state.localCount,
+                onGoToCatalog: onGoToCatalog,
+              ),
+              TriviaPhase.playing => _Question(
+                state: state,
+                onAnswer: notifier.answer,
+              ),
+              TriviaPhase.finished => _Result(
+                state: state,
+                onRestart: (count) => notifier.start(questionCount: count),
+                onRanking: () => _openRanking(context),
+              ),
+            },
+          ),
+        ],
+      ),
     );
   }
 }
@@ -101,9 +124,10 @@ class _Intro extends StatelessWidget {
 }
 
 class _Insufficient extends StatelessWidget {
-  const _Insufficient({required this.count});
+  const _Insufficient({required this.count, this.onGoToCatalog});
 
   final int count;
+  final VoidCallback? onGoToCatalog;
 
   @override
   Widget build(BuildContext context) {
@@ -112,6 +136,13 @@ class _Insufficient extends StatelessWidget {
       icon: Icons.cloud_download,
       title: l10n.triviaInsufficientTitle,
       message: l10n.triviaInsufficientMessage(count, TriviaGame.minimumPokemon),
+      action: onGoToCatalog == null
+          ? null
+          : FilledButton.icon(
+              onPressed: onGoToCatalog,
+              icon: const Icon(Icons.catching_pokemon),
+              label: Text(l10n.navCatalog),
+            ),
     );
   }
 }
@@ -188,7 +219,7 @@ class _Question extends StatelessWidget {
   }
 }
 
-class _Result extends StatelessWidget {
+class _Result extends StatefulWidget {
   const _Result({
     required this.state,
     required this.onRestart,
@@ -196,13 +227,27 @@ class _Result extends StatelessWidget {
   });
 
   final TriviaState state;
-  final Future<void> Function() onRestart;
+  final Future<void> Function(int questionCount) onRestart;
   final VoidCallback onRanking;
+
+  @override
+  State<_Result> createState() => _ResultState();
+}
+
+class _ResultState extends State<_Result> {
+  late int _nextQuestionCount;
+
+  @override
+  void initState() {
+    super.initState();
+    _nextQuestionCount = widget.state.totalQuestions;
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
+    final state = widget.state;
 
     return _Centered(
       icon: Icons.emoji_events,
@@ -221,7 +266,7 @@ class _Result extends StatelessWidget {
               style: theme.textTheme.titleSmall,
             ),
             for (final kind in state.unlocked)
-              Text(_achievementName(l10n, kind)),
+              Text(formatAchievementLabel(l10n, kind)),
           ],
           if (state.saveFailed) ...[
             const SizedBox(height: 16),
@@ -235,9 +280,25 @@ class _Result extends StatelessWidget {
       action: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          FilledButton(onPressed: onRestart, child: Text(l10n.triviaPlayAgain)),
+          SegmentedButton<int>(
+            segments: [
+              for (final count in triviaQuestionOptions)
+                ButtonSegment(value: count, label: Text('$count')),
+            ],
+            selected: {_nextQuestionCount},
+            onSelectionChanged: (selection) =>
+                setState(() => _nextQuestionCount = selection.first),
+          ),
+          const SizedBox(height: 16),
+          FilledButton(
+            onPressed: () => widget.onRestart(_nextQuestionCount),
+            child: Text(l10n.triviaPlayAgain),
+          ),
           const SizedBox(height: 8),
-          TextButton(onPressed: onRanking, child: Text(l10n.triviaViewRanking)),
+          TextButton(
+            onPressed: widget.onRanking,
+            child: Text(l10n.triviaViewRanking),
+          ),
         ],
       ),
     );
@@ -305,11 +366,3 @@ IconData _optionIcon(
   if (option.id == state.selected?.id) return Icons.cancel;
   return Icons.catching_pokemon_outlined;
 }
-
-String _achievementName(AppLocalizations l10n, AchievementKind kind) =>
-    switch (kind) {
-      AchievementKind.firstGame => l10n.achievementFirstGame,
-      AchievementKind.fiveInARow => l10n.achievementFiveInARow,
-      AchievementKind.perfectGame => l10n.achievementPerfectGame,
-      AchievementKind.tenGames => l10n.achievementTenGames,
-    };
