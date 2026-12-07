@@ -13,6 +13,7 @@ import 'package:proyecto_final_flutter_desarrollo_mobile/features/pokemon/domain
 import 'package:proyecto_final_flutter_desarrollo_mobile/features/pokemon/domain/entities/trivia.dart';
 
 import '../../../helpers/fake_pokemon_remote_datasource.dart';
+import '../../../helpers/pokeapi_fixtures.dart';
 
 class _FlakyRemoteDataSource extends FakeRemoteDataSource {
   _FlakyRemoteDataSource({super.total = 20});
@@ -137,6 +138,44 @@ void main() {
 
         // Si ya no hay alteraciones, la siguiente verificación restaura 0.
         expect(await repository.verifyCatalogIntegrity(), 0);
+      },
+    );
+
+    test(
+      'verifyPokemonIntegrity no duplica consulta sin detalle previo (PA-02) '
+      'y restaura alteraciones en detalle ya guardado (PA-16)',
+      () async {
+        remote
+          ..details[6] = detailFixture('charizard')
+          ..typeChart = typeChartFixture();
+
+        // Sin detalle guardado aún: no debe hacer consulta GraphQL extra.
+        expect(await repository.verifyPokemonIntegrity(6), isFalse);
+        expect(remote.requestedDetails, isEmpty);
+
+        // Primera consulta real de detalle (PA-02).
+        final initial = await repository
+            .watchDetail(6)
+            .firstWhere((d) => d != null);
+        expect(initial!.pokemon.name, 'charizard');
+        expect(remote.requestedDetails, [6]);
+
+        // Favorito que nunca debe alterarse.
+        final favorites = FavoriteRepositoryImpl(db);
+        await favorites.toggle(6);
+
+        // Alteración local en SQLite (PA-16).
+        await (db.update(db.pokemonTable)..where((t) => t.id.equals(6))).write(
+          const PokemonTableCompanion(name: Value('altered-charizard')),
+        );
+
+        // Al verificar el detalle ya guardado, detecta y restaura.
+        expect(await repository.verifyPokemonIntegrity(6), isTrue);
+        expect(remote.requestedDetails, [6, 6]);
+
+        final restored = await local.readDetail(6);
+        expect(restored!.pokemon.row.name, 'charizard');
+        expect(await favorites.watchFavoriteIds().first, {6});
       },
     );
   });

@@ -16,6 +16,16 @@ fragment Sprites on pokemonsprites {
 }
 ''';
 
+/// Campos de movimiento compartidos entre la forma base y sus variantes.
+const String _moveEntryFragment = r'''
+fragment MoveEntry on pokemonmove {
+  level
+  move { id name }
+  movelearnmethod { name }
+  versiongroup { name }
+}
+''';
+
 /// Una página del catálogo de Pokémon.
 ///
 /// - `limit` y `offset` hacen la paginación.
@@ -87,10 +97,7 @@ query PokemonDetail($id: Int!) {
       }
     }
     pokemonmoves(order_by: [{version_group_id: asc}, {level: asc}]) {
-      level
-      move { id name }
-      movelearnmethod { name }
-      versiongroup { name }
+      ...MoveEntry
     }
     pokemonspecy {
       pokemonegggroups { egggroup { id name } }
@@ -114,12 +121,16 @@ query PokemonDetail($id: Int!) {
         is_default
         pokemontypes(order_by: {slot: asc}) { slot type { id name } }
         pokemonsprites { ...Sprites }
+        pokemonmoves(order_by: [{version_group_id: asc}, {level: asc}]) {
+          ...MoveEntry
+        }
       }
     }
   }
 }
 ''' +
-    _spritesFragment;
+    _spritesFragment +
+    _moveEntryFragment;
 
 /// Tabla de efectividad entre tipos: 18 × 18 multiplicadores (RF-DET-06).
 ///

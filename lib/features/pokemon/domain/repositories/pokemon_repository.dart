@@ -7,5 +7,6 @@ abstract class PokemonRepository {
   Stream<PokemonDetail?> watchDetail(int id);
   Future<void> syncCatalog({bool force = false});
   Future<int> verifyCatalogIntegrity();
+  Future<bool> verifyPokemonIntegrity(int id);
   Future<int> countLocal();
 }

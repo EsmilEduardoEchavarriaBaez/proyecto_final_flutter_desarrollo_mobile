@@ -7,6 +7,7 @@ import 'tables/achievement_table.dart';
 import 'tables/egg_group_table.dart';
 import 'tables/evolution_table.dart';
 import 'tables/favorite_table.dart';
+import 'tables/form_move_table.dart';
 import 'tables/form_table.dart';
 import 'tables/form_type_table.dart';
 import 'tables/move_table.dart';
@@ -37,6 +38,7 @@ part 'app_database.g.dart';
     EvolutionTable,
     FormTable,
     FormTypeTable,
+    FormMoveTable,
     EggGroupTable,
     PokemonEggGroupTable,
     TypeMatchupTable,
@@ -56,8 +58,9 @@ class AppDatabase extends _$AppDatabase {
   ///
   /// - v2: tablas de detalle, tipos normalizados y trivia.
   /// - v3: imagen shiny de las formas y objeto de las evoluciones.
+  /// - v4: movimientos por variante/forma (`form_move_table`, RF-DET-08).
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -85,6 +88,7 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(evolutionTable);
         await m.createTable(formTable);
         await m.createTable(formTypeTable);
+        await m.createTable(formMoveTable);
         await m.createTable(eggGroupTable);
         await m.createTable(pokemonEggGroupTable);
         await m.createTable(typeMatchupTable);
@@ -92,6 +96,10 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(triviaAnswerTable);
         await m.createTable(achievementTable);
         await m.createTable(syncMetadataTable);
+      } else if (from < 4) {
+        // v3 → v4 (y v2 → v4): crea la tabla de movimientos por forma sin
+        // tocar datos existentes.
+        await m.createTable(formMoveTable);
       }
     },
     beforeOpen: (detail) async {

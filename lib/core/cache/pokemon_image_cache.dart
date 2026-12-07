@@ -29,6 +29,7 @@ class PokemonImageCacheManager extends CacheManager {
 /// pantallas ni las pruebas al sistema de archivos.
 abstract class ImageCacheService {
   Future<void> prefetchUrls(Iterable<String> urls);
+  Future<bool> isCached(String url);
   Future<void> clear();
 }
 
@@ -69,6 +70,18 @@ class DefaultImageCacheService implements ImageCacheService {
         for (final url in batch)
           _manager.downloadFile(url).then<void>((_) {}, onError: (_) {}),
       ]);
+    }
+  }
+
+  /// Indica si la imagen ya está almacenada en disco (útil para priorizar
+  /// siluetas con imagen disponible al jugar trivia offline en PA-11).
+  @override
+  Future<bool> isCached(String url) async {
+    if (url.isEmpty) return false;
+    try {
+      return (await _manager.getFileFromCache(url)) != null;
+    } catch (_) {
+      return false;
     }
   }
 

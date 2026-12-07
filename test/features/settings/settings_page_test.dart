@@ -34,6 +34,9 @@ class _FakeImageCacheService implements ImageCacheService {
 
   @override
   Future<void> prefetchUrls(Iterable<String> urls) async {}
+
+  @override
+  Future<bool> isCached(String url) async => false;
 }
 
 void main() {

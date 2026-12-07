@@ -26,7 +26,14 @@ class PokemonDetailRecord {
   /// Aristas de toda la cadena evolutiva del Pokémon, con los nombres de
   /// ambos extremos.
   final List<({EvolutionRow edge, String fromName, String toName})> evolutions;
-  final List<({FormRow form, List<String> types})> forms;
+  final List<
+    ({
+      FormRow form,
+      List<String> types,
+      List<({FormMoveRow link, String name})> moves,
+    })
+  >
+  forms;
 
   /// Una entrada por cada combinación de tipo atacante y tipo del Pokémon.
   /// El multiplicador final se calcula en el mapper.

@@ -61,6 +61,10 @@ class PokemonRepositoryImpl implements PokemonRepository {
   /// los datos del mismo Pokémon (RNF-RES-03).
   final Map<int, Future<void>> _detailDownloads = {};
 
+  /// Verificaciones de integridad de detalle en curso, por id, para evitar
+  /// peticiones duplicadas si dos llamadas coinciden.
+  final Map<int, Future<bool>> _integrityChecks = {};
+
   /// Descarga de la tabla de tipos en curso, si hay una.
   Future<void>? _typeChartDownload;
 
@@ -91,19 +95,32 @@ class PokemonRepositoryImpl implements PokemonRepository {
   Stream<PokemonDetail?> watchDetail(int id) {
     return Stream<PokemonDetail?>.multi((controller) {
       var cancelled = false;
-      final subscription = _local
-          .watchDetail(id)
-          .listen(
-            (record) => controller.add(
-              record == null ? null : PokemonDetailMapper.toEntity(record),
-            ),
-            onError: controller.addError,
-          );
+      var refreshDone = false;
+      var refreshFailed = false;
+
+      final subscription = _local.watchDetail(id).listen((record) {
+        if (record != null) {
+          refreshFailed = false;
+          controller.add(PokemonDetailMapper.toEntity(record));
+          return;
+        }
+        // Mientras la descarga inicial está en curso (o acaba de fallar al
+        // registrar `status = failed` en `sync_metadata_table`), no emitimos
+        // `null` para no tapar el indicador de carga ni sobrescribir el error
+        // con «Detalle no disponible».
+        if (refreshDone && !refreshFailed) {
+          controller.add(null);
+        }
+      }, onError: controller.addError);
 
       unawaited(
         _refreshDetail(id).then<void>(
-          (_) {},
+          (_) {
+            refreshDone = true;
+          },
           onError: (Object error) {
+            refreshDone = true;
+            refreshFailed = true;
             if (!cancelled) controller.addError(error);
           },
         ),
@@ -162,6 +179,42 @@ class PokemonRepositoryImpl implements PokemonRepository {
     }
 
     return restored;
+  }
+
+  /// Verifica un Pokémon puntual contra PokeAPI al abrir su detalle (PA-16).
+  ///
+  /// Solo revalida si el detalle ya estaba guardado y no hay una descarga en
+  /// curso (evita duplicar la consulta inicial de `watchDetail` en PA-02).
+  /// Si algún dato local del catálogo fue alterado, restaura la versión
+  /// oficial de PokeAPI sin tocar favoritos ni trivia.
+  /// Devuelve `true` si se detectó y restauró una diferencia.
+  @override
+  Future<bool> verifyPokemonIntegrity(int id) {
+    if (_detailDownloads.containsKey(id)) return Future.value(false);
+    final running = _integrityChecks[id];
+    if (running != null) return running;
+
+    final check = _runPokemonIntegrityCheck(id).whenComplete(() {
+      _integrityChecks.remove(id);
+    });
+    _integrityChecks[id] = check;
+    return check;
+  }
+
+  Future<bool> _runPokemonIntegrityCheck(int id) async {
+    // Si el detalle aún no está en local, `watchDetail` se encarga de la
+    // descarga inicial y ya guarda los datos oficiales de PokeAPI (PA-02).
+    final localDetail = await _local.readDetail(id);
+    if (localDetail == null || _detailDownloads.containsKey(id)) return false;
+
+    final dto = await _withRetry(() => _remote.fetchDetail(id));
+    if (dto == null) return false;
+
+    if (!_differsFromRemote(localDetail.pokemon, dto.pokemon)) return false;
+
+    await _ensureTypeChart();
+    await _local.saveDetail(PokemonDetailMapper.toUpsert(dto));
+    return true;
   }
 
   /// Compara todos los campos derivados de PokeAPI contra la fila local.

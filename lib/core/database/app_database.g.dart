@@ -3473,6 +3473,397 @@ class FormTypeTableCompanion extends UpdateCompanion<FormTypeRow> {
   }
 }
 
+class $FormMoveTableTable extends FormMoveTable
+    with TableInfo<$FormMoveTableTable, FormMoveRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $FormMoveTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _formIdMeta = const VerificationMeta('formId');
+  @override
+  late final GeneratedColumn<int> formId = GeneratedColumn<int>(
+    'form_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES form_table (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _moveIdMeta = const VerificationMeta('moveId');
+  @override
+  late final GeneratedColumn<int> moveId = GeneratedColumn<int>(
+    'move_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES move_table (id)',
+    ),
+  );
+  static const VerificationMeta _versionGroupMeta = const VerificationMeta(
+    'versionGroup',
+  );
+  @override
+  late final GeneratedColumn<String> versionGroup = GeneratedColumn<String>(
+    'version_group',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _learnMethodMeta = const VerificationMeta(
+    'learnMethod',
+  );
+  @override
+  late final GeneratedColumn<String> learnMethod = GeneratedColumn<String>(
+    'learn_method',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _levelLearnedMeta = const VerificationMeta(
+    'levelLearned',
+  );
+  @override
+  late final GeneratedColumn<int> levelLearned = GeneratedColumn<int>(
+    'level_learned',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    formId,
+    moveId,
+    versionGroup,
+    learnMethod,
+    levelLearned,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'form_move_table';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<FormMoveRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('form_id')) {
+      context.handle(
+        _formIdMeta,
+        formId.isAcceptableOrUnknown(data['form_id']!, _formIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_formIdMeta);
+    }
+    if (data.containsKey('move_id')) {
+      context.handle(
+        _moveIdMeta,
+        moveId.isAcceptableOrUnknown(data['move_id']!, _moveIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_moveIdMeta);
+    }
+    if (data.containsKey('version_group')) {
+      context.handle(
+        _versionGroupMeta,
+        versionGroup.isAcceptableOrUnknown(
+          data['version_group']!,
+          _versionGroupMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_versionGroupMeta);
+    }
+    if (data.containsKey('learn_method')) {
+      context.handle(
+        _learnMethodMeta,
+        learnMethod.isAcceptableOrUnknown(
+          data['learn_method']!,
+          _learnMethodMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_learnMethodMeta);
+    }
+    if (data.containsKey('level_learned')) {
+      context.handle(
+        _levelLearnedMeta,
+        levelLearned.isAcceptableOrUnknown(
+          data['level_learned']!,
+          _levelLearnedMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {
+    formId,
+    moveId,
+    versionGroup,
+    learnMethod,
+  };
+  @override
+  FormMoveRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return FormMoveRow(
+      formId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}form_id'],
+      )!,
+      moveId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}move_id'],
+      )!,
+      versionGroup: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}version_group'],
+      )!,
+      learnMethod: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}learn_method'],
+      )!,
+      levelLearned: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}level_learned'],
+      ),
+    );
+  }
+
+  @override
+  $FormMoveTableTable createAlias(String alias) {
+    return $FormMoveTableTable(attachedDatabase, alias);
+  }
+}
+
+class FormMoveRow extends DataClass implements Insertable<FormMoveRow> {
+  final int formId;
+  final int moveId;
+  final String versionGroup;
+  final String learnMethod;
+  final int? levelLearned;
+  const FormMoveRow({
+    required this.formId,
+    required this.moveId,
+    required this.versionGroup,
+    required this.learnMethod,
+    this.levelLearned,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['form_id'] = Variable<int>(formId);
+    map['move_id'] = Variable<int>(moveId);
+    map['version_group'] = Variable<String>(versionGroup);
+    map['learn_method'] = Variable<String>(learnMethod);
+    if (!nullToAbsent || levelLearned != null) {
+      map['level_learned'] = Variable<int>(levelLearned);
+    }
+    return map;
+  }
+
+  FormMoveTableCompanion toCompanion(bool nullToAbsent) {
+    return FormMoveTableCompanion(
+      formId: Value(formId),
+      moveId: Value(moveId),
+      versionGroup: Value(versionGroup),
+      learnMethod: Value(learnMethod),
+      levelLearned: levelLearned == null && nullToAbsent
+          ? const Value.absent()
+          : Value(levelLearned),
+    );
+  }
+
+  factory FormMoveRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return FormMoveRow(
+      formId: serializer.fromJson<int>(json['formId']),
+      moveId: serializer.fromJson<int>(json['moveId']),
+      versionGroup: serializer.fromJson<String>(json['versionGroup']),
+      learnMethod: serializer.fromJson<String>(json['learnMethod']),
+      levelLearned: serializer.fromJson<int?>(json['levelLearned']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'formId': serializer.toJson<int>(formId),
+      'moveId': serializer.toJson<int>(moveId),
+      'versionGroup': serializer.toJson<String>(versionGroup),
+      'learnMethod': serializer.toJson<String>(learnMethod),
+      'levelLearned': serializer.toJson<int?>(levelLearned),
+    };
+  }
+
+  FormMoveRow copyWith({
+    int? formId,
+    int? moveId,
+    String? versionGroup,
+    String? learnMethod,
+    Value<int?> levelLearned = const Value.absent(),
+  }) => FormMoveRow(
+    formId: formId ?? this.formId,
+    moveId: moveId ?? this.moveId,
+    versionGroup: versionGroup ?? this.versionGroup,
+    learnMethod: learnMethod ?? this.learnMethod,
+    levelLearned: levelLearned.present ? levelLearned.value : this.levelLearned,
+  );
+  FormMoveRow copyWithCompanion(FormMoveTableCompanion data) {
+    return FormMoveRow(
+      formId: data.formId.present ? data.formId.value : this.formId,
+      moveId: data.moveId.present ? data.moveId.value : this.moveId,
+      versionGroup: data.versionGroup.present
+          ? data.versionGroup.value
+          : this.versionGroup,
+      learnMethod: data.learnMethod.present
+          ? data.learnMethod.value
+          : this.learnMethod,
+      levelLearned: data.levelLearned.present
+          ? data.levelLearned.value
+          : this.levelLearned,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FormMoveRow(')
+          ..write('formId: $formId, ')
+          ..write('moveId: $moveId, ')
+          ..write('versionGroup: $versionGroup, ')
+          ..write('learnMethod: $learnMethod, ')
+          ..write('levelLearned: $levelLearned')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(formId, moveId, versionGroup, learnMethod, levelLearned);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FormMoveRow &&
+          other.formId == this.formId &&
+          other.moveId == this.moveId &&
+          other.versionGroup == this.versionGroup &&
+          other.learnMethod == this.learnMethod &&
+          other.levelLearned == this.levelLearned);
+}
+
+class FormMoveTableCompanion extends UpdateCompanion<FormMoveRow> {
+  final Value<int> formId;
+  final Value<int> moveId;
+  final Value<String> versionGroup;
+  final Value<String> learnMethod;
+  final Value<int?> levelLearned;
+  final Value<int> rowid;
+  const FormMoveTableCompanion({
+    this.formId = const Value.absent(),
+    this.moveId = const Value.absent(),
+    this.versionGroup = const Value.absent(),
+    this.learnMethod = const Value.absent(),
+    this.levelLearned = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  FormMoveTableCompanion.insert({
+    required int formId,
+    required int moveId,
+    required String versionGroup,
+    required String learnMethod,
+    this.levelLearned = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : formId = Value(formId),
+       moveId = Value(moveId),
+       versionGroup = Value(versionGroup),
+       learnMethod = Value(learnMethod);
+  static Insertable<FormMoveRow> custom({
+    Expression<int>? formId,
+    Expression<int>? moveId,
+    Expression<String>? versionGroup,
+    Expression<String>? learnMethod,
+    Expression<int>? levelLearned,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (formId != null) 'form_id': formId,
+      if (moveId != null) 'move_id': moveId,
+      if (versionGroup != null) 'version_group': versionGroup,
+      if (learnMethod != null) 'learn_method': learnMethod,
+      if (levelLearned != null) 'level_learned': levelLearned,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  FormMoveTableCompanion copyWith({
+    Value<int>? formId,
+    Value<int>? moveId,
+    Value<String>? versionGroup,
+    Value<String>? learnMethod,
+    Value<int?>? levelLearned,
+    Value<int>? rowid,
+  }) {
+    return FormMoveTableCompanion(
+      formId: formId ?? this.formId,
+      moveId: moveId ?? this.moveId,
+      versionGroup: versionGroup ?? this.versionGroup,
+      learnMethod: learnMethod ?? this.learnMethod,
+      levelLearned: levelLearned ?? this.levelLearned,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (formId.present) {
+      map['form_id'] = Variable<int>(formId.value);
+    }
+    if (moveId.present) {
+      map['move_id'] = Variable<int>(moveId.value);
+    }
+    if (versionGroup.present) {
+      map['version_group'] = Variable<String>(versionGroup.value);
+    }
+    if (learnMethod.present) {
+      map['learn_method'] = Variable<String>(learnMethod.value);
+    }
+    if (levelLearned.present) {
+      map['level_learned'] = Variable<int>(levelLearned.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FormMoveTableCompanion(')
+          ..write('formId: $formId, ')
+          ..write('moveId: $moveId, ')
+          ..write('versionGroup: $versionGroup, ')
+          ..write('learnMethod: $learnMethod, ')
+          ..write('levelLearned: $levelLearned, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $EggGroupTableTable extends EggGroupTable
     with TableInfo<$EggGroupTableTable, EggGroupRow> {
   @override
@@ -5647,6 +6038,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $EvolutionTableTable evolutionTable = $EvolutionTableTable(this);
   late final $FormTableTable formTable = $FormTableTable(this);
   late final $FormTypeTableTable formTypeTable = $FormTypeTableTable(this);
+  late final $FormMoveTableTable formMoveTable = $FormMoveTableTable(this);
   late final $EggGroupTableTable eggGroupTable = $EggGroupTableTable(this);
   late final $PokemonEggGroupTableTable pokemonEggGroupTable =
       $PokemonEggGroupTableTable(this);
@@ -5687,6 +6079,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'idx_evolution_from',
     'CREATE INDEX idx_evolution_from ON evolution_table (from_pokemon_id)',
   );
+  late final Index idxFormMoveVersion = Index(
+    'idx_form_move_version',
+    'CREATE INDEX idx_form_move_version ON form_move_table (form_id, version_group)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -5703,6 +6099,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     evolutionTable,
     formTable,
     formTypeTable,
+    formMoveTable,
     eggGroupTable,
     pokemonEggGroupTable,
     typeMatchupTable,
@@ -5717,6 +6114,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     idxPokemonTypeType,
     idxPokemonMoveVersion,
     idxEvolutionFrom,
+    idxFormMoveVersion,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -5775,6 +6173,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('form_type_table', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'form_table',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('form_move_table', kind: UpdateKind.delete)],
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
@@ -8800,6 +9205,24 @@ final class $$MoveTableTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$FormMoveTableTable, List<FormMoveRow>>
+  _formMoveTableRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.formMoveTable,
+    aliasName: 'move_table__id__form_move_table__move_id',
+  );
+
+  $$FormMoveTableTableProcessedTableManager get formMoveTableRefs {
+    final manager = $$FormMoveTableTableTableManager(
+      $_db,
+      $_db.formMoveTable,
+    ).filter((f) => f.moveId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_formMoveTableRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$MoveTableTableFilterComposer
@@ -8837,6 +9260,31 @@ class $$MoveTableTableFilterComposer
           }) => $$PokemonMoveTableTableFilterComposer(
             $db: $db,
             $table: $db.pokemonMoveTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> formMoveTableRefs(
+    Expression<bool> Function($$FormMoveTableTableFilterComposer f) f,
+  ) {
+    final $$FormMoveTableTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.formMoveTable,
+      getReferencedColumn: (t) => t.moveId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FormMoveTableTableFilterComposer(
+            $db: $db,
+            $table: $db.formMoveTable,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -8906,6 +9354,31 @@ class $$MoveTableTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> formMoveTableRefs<T extends Object>(
+    Expression<T> Function($$FormMoveTableTableAnnotationComposer a) f,
+  ) {
+    final $$FormMoveTableTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.formMoveTable,
+      getReferencedColumn: (t) => t.moveId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FormMoveTableTableAnnotationComposer(
+            $db: $db,
+            $table: $db.formMoveTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$MoveTableTableTableManager
@@ -8921,7 +9394,10 @@ class $$MoveTableTableTableManager
           $$MoveTableTableUpdateCompanionBuilder,
           (MoveRow, $$MoveTableTableReferences),
           MoveRow,
-          PrefetchHooks Function({bool pokemonMoveTableRefs})
+          PrefetchHooks Function({
+            bool pokemonMoveTableRefs,
+            bool formMoveTableRefs,
+          })
         > {
   $$MoveTableTableTableManager(_$AppDatabase db, $MoveTableTable table)
     : super(
@@ -8950,39 +9426,61 @@ class $$MoveTableTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({pokemonMoveTableRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [
-                if (pokemonMoveTableRefs) db.pokemonMoveTable,
-              ],
-              addJoins: null,
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (pokemonMoveTableRefs)
-                    await $_getPrefetchedDataByColumns<
-                      MoveRow,
-                      $MoveTableTable,
-                      PokemonMoveRow,
-                      $PokemonMoveTableTable
-                    >(
-                      currentTable: table,
-                      referencedTable: $$MoveTableTableReferences
-                          ._pokemonMoveTableRefsTable(db),
-                      managerFromTypedResult: (p0) =>
-                          $$MoveTableTableReferences(
-                            db,
-                            table,
-                            p0,
-                          ).pokemonMoveTableRefs,
-                      currentColumn: 'id',
-                      referencedColumn: 'move_id',
-                      typedResults: items,
-                    ),
-                ];
+          prefetchHooksCallback:
+              ({pokemonMoveTableRefs = false, formMoveTableRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (pokemonMoveTableRefs) db.pokemonMoveTable,
+                    if (formMoveTableRefs) db.formMoveTable,
+                  ],
+                  addJoins: null,
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (pokemonMoveTableRefs)
+                        await $_getPrefetchedDataByColumns<
+                          MoveRow,
+                          $MoveTableTable,
+                          PokemonMoveRow,
+                          $PokemonMoveTableTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$MoveTableTableReferences
+                              ._pokemonMoveTableRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$MoveTableTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).pokemonMoveTableRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'move_id',
+                          typedResults: items,
+                        ),
+                      if (formMoveTableRefs)
+                        await $_getPrefetchedDataByColumns<
+                          MoveRow,
+                          $MoveTableTable,
+                          FormMoveRow,
+                          $FormMoveTableTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$MoveTableTableReferences
+                              ._formMoveTableRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$MoveTableTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).formMoveTableRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'move_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -8999,7 +9497,10 @@ typedef $$MoveTableTableProcessedTableManager =
       $$MoveTableTableUpdateCompanionBuilder,
       (MoveRow, $$MoveTableTableReferences),
       MoveRow,
-      PrefetchHooks Function({bool pokemonMoveTableRefs})
+      PrefetchHooks Function({
+        bool pokemonMoveTableRefs,
+        bool formMoveTableRefs,
+      })
     >;
 typedef $$PokemonMoveTableTableCreateCompanionBuilder =
     PokemonMoveTableCompanion Function({
@@ -9894,6 +10395,24 @@ final class $$FormTableTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$FormMoveTableTable, List<FormMoveRow>>
+  _formMoveTableRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.formMoveTable,
+    aliasName: 'form_table__id__form_move_table__form_id',
+  );
+
+  $$FormMoveTableTableProcessedTableManager get formMoveTableRefs {
+    final manager = $$FormMoveTableTableTableManager(
+      $_db,
+      $_db.formMoveTable,
+    ).filter((f) => f.formId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_formMoveTableRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$FormTableTableFilterComposer
@@ -9969,6 +10488,31 @@ class $$FormTableTableFilterComposer
           }) => $$FormTypeTableTableFilterComposer(
             $db: $db,
             $table: $db.formTypeTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> formMoveTableRefs(
+    Expression<bool> Function($$FormMoveTableTableFilterComposer f) f,
+  ) {
+    final $$FormMoveTableTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.formMoveTable,
+      getReferencedColumn: (t) => t.formId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FormMoveTableTableFilterComposer(
+            $db: $db,
+            $table: $db.formMoveTable,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -10110,6 +10654,31 @@ class $$FormTableTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> formMoveTableRefs<T extends Object>(
+    Expression<T> Function($$FormMoveTableTableAnnotationComposer a) f,
+  ) {
+    final $$FormMoveTableTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.formMoveTable,
+      getReferencedColumn: (t) => t.formId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FormMoveTableTableAnnotationComposer(
+            $db: $db,
+            $table: $db.formMoveTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$FormTableTableTableManager
@@ -10125,7 +10694,11 @@ class $$FormTableTableTableManager
           $$FormTableTableUpdateCompanionBuilder,
           (FormRow, $$FormTableTableReferences),
           FormRow,
-          PrefetchHooks Function({bool pokemonId, bool formTypeTableRefs})
+          PrefetchHooks Function({
+            bool pokemonId,
+            bool formTypeTableRefs,
+            bool formMoveTableRefs,
+          })
         > {
   $$FormTableTableTableManager(_$AppDatabase db, $FormTableTable table)
     : super(
@@ -10179,11 +10752,16 @@ class $$FormTableTableTableManager
               )
               .toList(),
           prefetchHooksCallback:
-              ({pokemonId = false, formTypeTableRefs = false}) {
+              ({
+                pokemonId = false,
+                formTypeTableRefs = false,
+                formMoveTableRefs = false,
+              }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (formTypeTableRefs) db.formTypeTable,
+                    if (formMoveTableRefs) db.formMoveTable,
                   ],
                   addJoins:
                       <
@@ -10239,6 +10817,26 @@ class $$FormTableTableTableManager
                           referencedColumn: 'form_id',
                           typedResults: items,
                         ),
+                      if (formMoveTableRefs)
+                        await $_getPrefetchedDataByColumns<
+                          FormRow,
+                          $FormTableTable,
+                          FormMoveRow,
+                          $FormMoveTableTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$FormTableTableReferences
+                              ._formMoveTableRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$FormTableTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).formMoveTableRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'form_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -10259,7 +10857,11 @@ typedef $$FormTableTableProcessedTableManager =
       $$FormTableTableUpdateCompanionBuilder,
       (FormRow, $$FormTableTableReferences),
       FormRow,
-      PrefetchHooks Function({bool pokemonId, bool formTypeTableRefs})
+      PrefetchHooks Function({
+        bool pokemonId,
+        bool formTypeTableRefs,
+        bool formMoveTableRefs,
+      })
     >;
 typedef $$FormTypeTableTableCreateCompanionBuilder =
     FormTypeTableCompanion Function({
@@ -10629,6 +11231,419 @@ typedef $$FormTypeTableTableProcessedTableManager =
       (FormTypeRow, $$FormTypeTableTableReferences),
       FormTypeRow,
       PrefetchHooks Function({bool formId, bool typeId})
+    >;
+typedef $$FormMoveTableTableCreateCompanionBuilder =
+    FormMoveTableCompanion Function({
+      required int formId,
+      required int moveId,
+      required String versionGroup,
+      required String learnMethod,
+      Value<int?> levelLearned,
+      Value<int> rowid,
+    });
+typedef $$FormMoveTableTableUpdateCompanionBuilder =
+    FormMoveTableCompanion Function({
+      Value<int> formId,
+      Value<int> moveId,
+      Value<String> versionGroup,
+      Value<String> learnMethod,
+      Value<int?> levelLearned,
+      Value<int> rowid,
+    });
+
+final class $$FormMoveTableTableReferences
+    extends BaseReferences<_$AppDatabase, $FormMoveTableTable, FormMoveRow> {
+  $$FormMoveTableTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $FormTableTable _formIdTable(_$AppDatabase db) =>
+      db.formTable.createAlias('form_move_table__form_id__form_table__id');
+
+  $$FormTableTableProcessedTableManager get formId {
+    final $_column = $_itemColumn<int>('form_id')!;
+
+    final manager = $$FormTableTableTableManager(
+      $_db,
+      $_db.formTable,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_formIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $MoveTableTable _moveIdTable(_$AppDatabase db) =>
+      db.moveTable.createAlias('form_move_table__move_id__move_table__id');
+
+  $$MoveTableTableProcessedTableManager get moveId {
+    final $_column = $_itemColumn<int>('move_id')!;
+
+    final manager = $$MoveTableTableTableManager(
+      $_db,
+      $_db.moveTable,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_moveIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$FormMoveTableTableFilterComposer
+    extends Composer<_$AppDatabase, $FormMoveTableTable> {
+  $$FormMoveTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get versionGroup => $composableBuilder(
+    column: $table.versionGroup,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get learnMethod => $composableBuilder(
+    column: $table.learnMethod,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get levelLearned => $composableBuilder(
+    column: $table.levelLearned,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$FormTableTableFilterComposer get formId {
+    final $$FormTableTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.formId,
+      referencedTable: $db.formTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FormTableTableFilterComposer(
+            $db: $db,
+            $table: $db.formTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$MoveTableTableFilterComposer get moveId {
+    final $$MoveTableTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.moveId,
+      referencedTable: $db.moveTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MoveTableTableFilterComposer(
+            $db: $db,
+            $table: $db.moveTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$FormMoveTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $FormMoveTableTable> {
+  $$FormMoveTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get versionGroup => $composableBuilder(
+    column: $table.versionGroup,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get learnMethod => $composableBuilder(
+    column: $table.learnMethod,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get levelLearned => $composableBuilder(
+    column: $table.levelLearned,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$FormTableTableOrderingComposer get formId {
+    final $$FormTableTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.formId,
+      referencedTable: $db.formTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FormTableTableOrderingComposer(
+            $db: $db,
+            $table: $db.formTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$MoveTableTableOrderingComposer get moveId {
+    final $$MoveTableTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.moveId,
+      referencedTable: $db.moveTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MoveTableTableOrderingComposer(
+            $db: $db,
+            $table: $db.moveTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$FormMoveTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $FormMoveTableTable> {
+  $$FormMoveTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get versionGroup => $composableBuilder(
+    column: $table.versionGroup,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get learnMethod => $composableBuilder(
+    column: $table.learnMethod,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get levelLearned => $composableBuilder(
+    column: $table.levelLearned,
+    builder: (column) => column,
+  );
+
+  $$FormTableTableAnnotationComposer get formId {
+    final $$FormTableTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.formId,
+      referencedTable: $db.formTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FormTableTableAnnotationComposer(
+            $db: $db,
+            $table: $db.formTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$MoveTableTableAnnotationComposer get moveId {
+    final $$MoveTableTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.moveId,
+      referencedTable: $db.moveTable,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MoveTableTableAnnotationComposer(
+            $db: $db,
+            $table: $db.moveTable,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$FormMoveTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $FormMoveTableTable,
+          FormMoveRow,
+          $$FormMoveTableTableFilterComposer,
+          $$FormMoveTableTableOrderingComposer,
+          $$FormMoveTableTableAnnotationComposer,
+          $$FormMoveTableTableCreateCompanionBuilder,
+          $$FormMoveTableTableUpdateCompanionBuilder,
+          (FormMoveRow, $$FormMoveTableTableReferences),
+          FormMoveRow,
+          PrefetchHooks Function({bool formId, bool moveId})
+        > {
+  $$FormMoveTableTableTableManager(_$AppDatabase db, $FormMoveTableTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$FormMoveTableTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$FormMoveTableTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$FormMoveTableTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> formId = const Value.absent(),
+                Value<int> moveId = const Value.absent(),
+                Value<String> versionGroup = const Value.absent(),
+                Value<String> learnMethod = const Value.absent(),
+                Value<int?> levelLearned = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => FormMoveTableCompanion(
+                formId: formId,
+                moveId: moveId,
+                versionGroup: versionGroup,
+                learnMethod: learnMethod,
+                levelLearned: levelLearned,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required int formId,
+                required int moveId,
+                required String versionGroup,
+                required String learnMethod,
+                Value<int?> levelLearned = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => FormMoveTableCompanion.insert(
+                formId: formId,
+                moveId: moveId,
+                versionGroup: versionGroup,
+                learnMethod: learnMethod,
+                levelLearned: levelLearned,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$FormMoveTableTable, FormMoveRow>(table),
+                  $$FormMoveTableTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({formId = false, moveId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (formId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.formId,
+                                referencedTable: $$FormMoveTableTableReferences
+                                    ._formIdTable(db),
+                                referencedColumn: $$FormMoveTableTableReferences
+                                    ._formIdTable(db)
+                                    .id,
+                              )
+                              as T;
+                    }
+                    if (moveId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.moveId,
+                                referencedTable: $$FormMoveTableTableReferences
+                                    ._moveIdTable(db),
+                                referencedColumn: $$FormMoveTableTableReferences
+                                    ._moveIdTable(db)
+                                    .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$FormMoveTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $FormMoveTableTable,
+      FormMoveRow,
+      $$FormMoveTableTableFilterComposer,
+      $$FormMoveTableTableOrderingComposer,
+      $$FormMoveTableTableAnnotationComposer,
+      $$FormMoveTableTableCreateCompanionBuilder,
+      $$FormMoveTableTableUpdateCompanionBuilder,
+      (FormMoveRow, $$FormMoveTableTableReferences),
+      FormMoveRow,
+      PrefetchHooks Function({bool formId, bool moveId})
     >;
 typedef $$EggGroupTableTableCreateCompanionBuilder =
     EggGroupTableCompanion Function({Value<int> id, required String name});
@@ -12877,6 +13892,8 @@ class $AppDatabaseManager {
       $$FormTableTableTableManager(_db, _db.formTable);
   $$FormTypeTableTableTableManager get formTypeTable =>
       $$FormTypeTableTableTableManager(_db, _db.formTypeTable);
+  $$FormMoveTableTableTableManager get formMoveTable =>
+      $$FormMoveTableTableTableManager(_db, _db.formMoveTable);
   $$EggGroupTableTableTableManager get eggGroupTable =>
       $$EggGroupTableTableTableManager(_db, _db.eggGroupTable);
   $$PokemonEggGroupTableTableTableManager get pokemonEggGroupTable =>

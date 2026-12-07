@@ -46,10 +46,15 @@ class PokemonDetailUpsert {
   int get pokemonId => pokemon.pokemon.id.value;
 }
 
-/// Una variante de la especie con sus tipos.
+/// Una variante de la especie con sus tipos y movimientos propios (RF-DET-08).
 class FormUpsert {
-  const FormUpsert({required this.form, required this.types});
+  const FormUpsert({
+    required this.form,
+    required this.types,
+    this.moves = const [],
+  });
 
   final FormTableCompanion form;
   final List<({int id, String name})> types;
+  final List<FormMoveTableCompanion> moves;
 }
