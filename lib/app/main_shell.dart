@@ -31,9 +31,18 @@ class _MainShellState extends State<MainShell> {
       body: IndexedStack(
         index: _index,
         children: [
-          FavoritesPage(onGoToCatalog: () => _goTo(_catalogIndex)),
-          const PokemonListPage(),
-          const TriviaPage(),
+          HeroMode(
+            enabled: _index == 0,
+            child: FavoritesPage(onGoToCatalog: () => _goTo(_catalogIndex)),
+          ),
+          HeroMode(
+            enabled: _index == _catalogIndex,
+            child: const PokemonListPage(),
+          ),
+          HeroMode(
+            enabled: _index == 2,
+            child: TriviaPage(onGoToCatalog: () => _goTo(_catalogIndex)),
+          ),
         ],
       ),
       bottomNavigationBar: NavigationBar(

@@ -26,7 +26,6 @@ class PokemonFilterSheet extends ConsumerWidget {
     final theme = Theme.of(context);
     final count = activeFilterCount(filter);
 
-
     return SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -99,6 +98,10 @@ class PokemonFilterSheet extends ConsumerWidget {
               segments: const [
                 ButtonSegment(value: PokemonSort.number, label: Text('Número')),
                 ButtonSegment(value: PokemonSort.name, label: Text('Nombre')),
+                ButtonSegment(
+                  value: PokemonSort.baseTotal,
+                  label: Text('Total base'),
+                ),
               ],
               selected: {filter.sort},
               onSelectionChanged: (selection) =>

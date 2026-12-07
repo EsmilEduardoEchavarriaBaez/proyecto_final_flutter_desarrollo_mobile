@@ -39,7 +39,7 @@ class CatalogSyncInfoNotifier extends Notifier<CatalogSyncInfo> {
       );
     }
 
-    if (sync.isLoading) {
+    if (sync.isLoading || persisted?.state == SyncState.syncing) {
       return CatalogSyncInfo(
         state: SyncState.syncing,
         lastSuccessAt: lastSuccessAt,
@@ -48,19 +48,21 @@ class CatalogSyncInfoNotifier extends Notifier<CatalogSyncInfo> {
       );
     }
 
-    if (sync.hasError) {
+    if (sync.hasError || persisted?.state == SyncState.failed) {
       return CatalogSyncInfo(
         state: SyncState.failed,
         lastSuccessAt: lastSuccessAt,
-        isPartial: true,
+        isPartial: persisted?.isPartial ?? true,
         localCount: localCount,
       );
     }
 
-    final resolvedSuccessAt = lastSuccessAt ?? DateTime.now();
-    _lastSuccessAt = resolvedSuccessAt;
+    final resolvedSuccessAt = persisted != null
+        ? lastSuccessAt
+        : (lastSuccessAt ?? DateTime.now());
+    if (resolvedSuccessAt != null) _lastSuccessAt = resolvedSuccessAt;
     return CatalogSyncInfo(
-      state: SyncState.completed,
+      state: persisted?.state ?? SyncState.completed,
       lastSuccessAt: resolvedSuccessAt,
       isPartial: persisted?.isPartial ?? false,
       localCount: localCount,

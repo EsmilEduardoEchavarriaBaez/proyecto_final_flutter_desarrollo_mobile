@@ -16,25 +16,43 @@ import 'service_status_provider.dart';
 /// - **Periódico:** cada 30 minutos (solo si el servicio está en línea)
 ///   verifica vigencia e integridad sin agotar el límite de 100 req/hora.
 final syncLifecycleProvider = Provider<void>((ref) {
+  ServiceStatus? lastStableStatus;
+
   ref.listen<ServiceStatus>(serviceStatusProvider, (previous, next) {
+    // `watchServiceStatus` siempre emite `verifying` antes de `online`, así que
+    // comparamos contra el último estado estable para detectar la reconexión
+    // real (PA-07, PA-09).
+    if (next == ServiceStatus.verifying) return;
+
     final reconnected =
         next == ServiceStatus.online &&
-        (previous == ServiceStatus.offline ||
-            previous == ServiceStatus.serviceUnavailable);
+        (lastStableStatus == ServiceStatus.offline ||
+            lastStableStatus == ServiceStatus.serviceUnavailable);
+    lastStableStatus = next;
     if (!reconnected) return;
 
-    unawaited(_runBackgroundMaintenance(ref));
+    unawaited(_runReconnectionSync(ref));
   });
 
   final timer = Timer.periodic(const Duration(minutes: 30), (_) {
     if (ref.read(serviceStatusProvider) == ServiceStatus.online) {
-      unawaited(_runBackgroundMaintenance(ref));
+      unawaited(_runPeriodicMaintenance(ref));
     }
   });
   ref.onDispose(timer.cancel);
 });
 
-Future<void> _runBackgroundMaintenance(Ref ref) async {
+Future<void> _runReconnectionSync(Ref ref) async {
+  try {
+    // Pasa por `catalogSyncProvider` para que el indicador global refleje
+    // `Sincronizando` → `En línea` sin acción del usuario (PA-07, PA-09).
+    await ref.read(catalogSyncProvider.notifier).refresh();
+  } catch (_) {
+    // Los fallos en segundo plano no deben interrumpir al usuario (OF-03).
+  }
+}
+
+Future<void> _runPeriodicMaintenance(Ref ref) async {
   try {
     final repo = ref.read(pokemonRepositoryProvider);
     await repo.syncCatalog();

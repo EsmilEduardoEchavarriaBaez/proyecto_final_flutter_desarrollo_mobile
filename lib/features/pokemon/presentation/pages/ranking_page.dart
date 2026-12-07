@@ -5,6 +5,7 @@ import '../../../../l10n/l10n.dart';
 import '../../domain/entities/trivia.dart';
 import '../providers/trivia_provider.dart';
 import '../widgets/catalog_message.dart';
+import '../widgets/pokemon_formatters.dart';
 
 /// Historial de partidas de trivia (RF-TRV-03).
 class RankingPage extends ConsumerWidget {
@@ -14,6 +15,8 @@ class RankingPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final ranking = ref.watch(triviaRankingProvider);
+    final achievements =
+        ref.watch(triviaAchievementsProvider).value ?? const [];
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.rankingTitle)),
@@ -25,22 +28,76 @@ class RankingPage extends ConsumerWidget {
           message: l10n.rankingErrorMessage,
         ),
         data: (results) {
-          if (results.isEmpty) {
+          if (results.isEmpty && achievements.isEmpty) {
             return CatalogMessage(
               icon: Icons.emoji_events_outlined,
               title: l10n.rankingEmptyTitle,
               message: l10n.rankingEmptyMessage,
             );
           }
-          return ListView.separated(
+          return ListView(
             padding: const EdgeInsets.all(16),
-            itemCount: results.length,
-            separatorBuilder: (_, _) => const Divider(),
-            itemBuilder: (context, index) =>
-                _RankingTile(position: index + 1, result: results[index]),
+            children: [
+              _AchievementsSection(unlocked: achievements),
+              const SizedBox(height: 16),
+              if (results.isEmpty)
+                CatalogMessage(
+                  icon: Icons.emoji_events_outlined,
+                  title: l10n.rankingEmptyTitle,
+                  message: l10n.rankingEmptyMessage,
+                )
+              else
+                for (var i = 0; i < results.length; i++) ...[
+                  if (i > 0) const Divider(),
+                  _RankingTile(position: i + 1, result: results[i]),
+                ],
+            ],
           );
         },
       ),
+    );
+  }
+}
+
+class _AchievementsSection extends StatelessWidget {
+  const _AchievementsSection({required this.unlocked});
+
+  final List<Achievement> unlocked;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final unlockedKinds = {for (final a in unlocked) a.kind};
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          l10n.triviaUnlockedAchievements,
+          style: theme.textTheme.titleMedium,
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final kind in AchievementKind.values)
+              Chip(
+                avatar: Icon(
+                  unlockedKinds.contains(kind)
+                      ? Icons.emoji_events
+                      : Icons.lock_outline,
+                  size: 18,
+                  color: unlockedKinds.contains(kind)
+                      ? theme.colorScheme.primary
+                      : theme.colorScheme.outline,
+                ),
+                label: Text(formatAchievementLabel(l10n, kind)),
+              ),
+          ],
+        ),
+      ],
     );
   }
 }

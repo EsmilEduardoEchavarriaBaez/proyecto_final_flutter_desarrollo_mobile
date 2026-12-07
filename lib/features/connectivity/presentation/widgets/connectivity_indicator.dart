@@ -18,7 +18,9 @@ typedef _StatusPresentation = ({
 _StatusPresentation _describeStatus(
   ServiceStatus service,
   CatalogSyncInfo syncInfo,
+  Brightness brightness,
 ) {
+  final isDark = brightness == Brightness.dark;
   final lastSync = syncInfo.lastSuccessAt;
   final subtitle = lastSync == null
       ? 'Datos locales · sin sincronizar'
@@ -32,42 +34,42 @@ _StatusPresentation _describeStatus(
       'Sin conexión · datos locales',
       'Sin conexión',
       Icons.wifi_off,
-      Colors.red.shade700,
+      isDark ? Colors.red.shade300 : Colors.red.shade700,
       false,
     ),
     (ServiceStatus.serviceUnavailable, _) => (
       'Servicio no disponible · datos locales',
       'Sin servicio',
       Icons.warning_amber_rounded,
-      Colors.orange.shade800,
+      isDark ? Colors.orange.shade300 : Colors.orange.shade800,
       false,
     ),
     (ServiceStatus.online, SyncState.syncing) => (
       'Sincronizando… puedes seguir navegando',
       'Sincronizando',
       Icons.sync,
-      Colors.blue.shade700,
+      isDark ? Colors.blue.shade300 : Colors.blue.shade700,
       true,
     ),
     (ServiceStatus.online, SyncState.waitingRetry) => (
       'Reintentando conexión… datos locales',
       'Reintentando',
       Icons.sync_problem,
-      Colors.orange.shade800,
+      isDark ? Colors.orange.shade300 : Colors.orange.shade800,
       true,
     ),
     (ServiceStatus.online, _) => (
       'En línea · actualizado',
       'En línea',
       Icons.wifi,
-      Colors.green.shade700,
+      isDark ? Colors.green.shade300 : Colors.green.shade700,
       false,
     ),
     (ServiceStatus.verifying, _) => (
       'Comprobando conexión…',
       'Verificando',
       Icons.wifi_find,
-      Colors.grey.shade600,
+      isDark ? Colors.grey.shade400 : Colors.grey.shade600,
       true,
     ),
   };
@@ -94,7 +96,11 @@ class ConnectivityIndicator extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final service = ref.watch(serviceStatusProvider);
     final syncInfo = ref.watch(catalogSyncInfoProvider);
-    final info = _describeStatus(service, syncInfo);
+    final info = _describeStatus(
+      service,
+      syncInfo,
+      Theme.of(context).brightness,
+    );
 
     return Semantics(
       liveRegion: true,
@@ -161,6 +167,56 @@ class ConnectivityIndicator extends ConsumerWidget {
   }
 }
 
+/// Franja discreta que expone origen local y última actualización cuando la app
+/// opera sin conexión o sin servicio (PA-03, PA-08). No bloquea la interacción.
+class LocalDataStatusBanner extends ConsumerWidget {
+  const LocalDataStatusBanner({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final service = ref.watch(serviceStatusProvider);
+    if (service != ServiceStatus.offline &&
+        service != ServiceStatus.serviceUnavailable) {
+      return const SizedBox.shrink();
+    }
+
+    final syncInfo = ref.watch(catalogSyncInfoProvider);
+    final info = _describeStatus(
+      service,
+      syncInfo,
+      Theme.of(context).brightness,
+    );
+    final lastSync = syncInfo.lastSuccessAt;
+    final statusText = service == ServiceStatus.offline
+        ? 'Offline'
+        : 'Servicio no disponible';
+    final syncText = lastSync == null
+        ? 'sin sincronizar'
+        : 'última actualización ${_formatTime(lastSync)}';
+
+    return Container(
+      width: double.infinity,
+      color: info.color.withValues(alpha: 0.12),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      child: Row(
+        children: [
+          Icon(info.icon, size: 16, color: info.color),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              '$statusText · Datos locales · $syncText',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: info.color,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Fila informativa para mostrar el estado completo y última sync en Ajustes.
 class ConnectivityStatusTile extends ConsumerWidget {
   const ConnectivityStatusTile({super.key});
@@ -169,7 +225,11 @@ class ConnectivityStatusTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final service = ref.watch(serviceStatusProvider);
     final syncInfo = ref.watch(catalogSyncInfoProvider);
-    final info = _describeStatus(service, syncInfo);
+    final info = _describeStatus(
+      service,
+      syncInfo,
+      Theme.of(context).brightness,
+    );
 
     return ListTile(
       contentPadding: EdgeInsets.zero,

@@ -23,37 +23,44 @@ class FavoritesPage extends ConsumerWidget {
         title: const Text('Favoritos'),
         actions: const [ConnectivityIndicator(), SettingsActionButton()],
       ),
-      body: favorites.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (_, _) => const CatalogMessage(
-          icon: Icons.error_outline,
-          title: 'No se pudieron leer los favoritos',
-          message: 'Inténtalo de nuevo más tarde.',
-        ),
-        data: (items) {
-          if (items.isEmpty) {
-            return _EmptyFavorites(onGoToCatalog: onGoToCatalog);
-          }
+      body: Column(
+        children: [
+          const LocalDataStatusBanner(),
+          Expanded(
+            child: favorites.when(
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (_, _) => const CatalogMessage(
+                icon: Icons.error_outline,
+                title: 'No se pudieron leer los favoritos',
+                message: 'Inténtalo de nuevo más tarde.',
+              ),
+              data: (items) {
+                if (items.isEmpty) {
+                  return _EmptyFavorites(onGoToCatalog: onGoToCatalog);
+                }
 
-          return GridView.builder(
-            padding: const EdgeInsets.all(8),
-            gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-              maxCrossAxisExtent: 180,
-              mainAxisSpacing: 8,
-              crossAxisSpacing: 8,
-              mainAxisExtent:
-                  210 *
-                  MediaQuery.textScalerOf(
-                    context,
-                  ).scale(1).clamp(1.0, 2.0).toDouble(),
+                return GridView.builder(
+                  padding: const EdgeInsets.all(8),
+                  gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+                    maxCrossAxisExtent: 180,
+                    mainAxisSpacing: 8,
+                    crossAxisSpacing: 8,
+                    mainAxisExtent:
+                        210 *
+                        MediaQuery.textScalerOf(
+                          context,
+                        ).scale(1).clamp(1.0, 2.0).toDouble(),
+                  ),
+                  itemCount: items.length,
+                  itemBuilder: (context, index) => PokemonCard(
+                    key: ValueKey(items[index].id),
+                    pokemon: items[index],
+                  ),
+                );
+              },
             ),
-            itemCount: items.length,
-            itemBuilder: (context, index) => PokemonCard(
-              key: ValueKey(items[index].id),
-              pokemon: items[index],
-            ),
-          );
-        },
+          ),
+        ],
       ),
     );
   }

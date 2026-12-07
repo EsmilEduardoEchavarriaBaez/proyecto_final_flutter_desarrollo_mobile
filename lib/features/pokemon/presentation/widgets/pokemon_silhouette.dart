@@ -19,6 +19,7 @@ class PokemonSilhouette extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final silhouetteColor = Theme.of(context).colorScheme.onSurface;
     final image = PokemonImage(imageUrl: imageUrl, size: size);
 
     return Semantics(
@@ -26,10 +27,7 @@ class PokemonSilhouette extends StatelessWidget {
       child: revealed
           ? image
           : ColorFiltered(
-              colorFilter: const ColorFilter.mode(
-                Colors.black,
-                BlendMode.srcIn,
-              ),
+              colorFilter: ColorFilter.mode(silhouetteColor, BlendMode.srcIn),
               child: image,
             ),
     );

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:proyecto_final_flutter_desarrollo_mobile/core/network/api_health_provider.dart';
 import 'package:proyecto_final_flutter_desarrollo_mobile/features/connectivity/connectivity_dependencies.dart';
+import 'package:proyecto_final_flutter_desarrollo_mobile/features/pokemon/domain/entities/pokemon.dart';
 import 'package:proyecto_final_flutter_desarrollo_mobile/features/pokemon/pokemon_dependencies.dart';
 import 'package:proyecto_final_flutter_desarrollo_mobile/features/pokemon/presentation/pages/trivia_page.dart';
 import 'package:proyecto_final_flutter_desarrollo_mobile/l10n/l10n.dart';
@@ -13,13 +14,27 @@ import '../../../helpers/fake_pokemon_repository.dart';
 import '../../../helpers/fake_sync_repository.dart';
 
 void main() {
+  List<Pokemon> sampleCatalog(int count) => List.generate(
+    count,
+    (i) => Pokemon(
+      id: i + 1,
+      dexNumber: i + 1,
+      name: 'pokemon-${i + 1}',
+      types: const ['normal'],
+    ),
+  );
+
   Widget wrapTrivia({
     required Locale locale,
     TextScaler textScaler = TextScaler.noScaling,
+    List<Pokemon>? stored,
+    VoidCallback? onGoToCatalog,
   }) {
     return ProviderScope(
       overrides: [
-        pokemonRepositoryProvider.overrideWithValue(FakePokemonRepository()),
+        pokemonRepositoryProvider.overrideWithValue(
+          FakePokemonRepository(stored: stored ?? sampleCatalog(20)),
+        ),
         connectivityRepositoryProvider.overrideWithValue(
           FakeConnectivityRepository(),
         ),
@@ -32,7 +47,7 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         home: MediaQuery(
           data: MediaQueryData(textScaler: textScaler),
-          child: const TriviaPage(),
+          child: TriviaPage(onGoToCatalog: onGoToCatalog),
         ),
       ),
     );
@@ -65,4 +80,26 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('¿Quién es ese Pokémon?'), findsOneWidget);
   });
+
+  testWidgets(
+    'sin datos locales muestra estado vacío con acción sugerida (PA-15)',
+    (tester) async {
+      var navigatedToCatalog = false;
+      await tester.pumpWidget(
+        wrapTrivia(
+          locale: const Locale('es'),
+          stored: const [],
+          onGoToCatalog: () => navigatedToCatalog = true,
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.text('Aún no hay suficientes Pokémon'), findsOneWidget);
+      expect(find.text('Catálogo'), findsOneWidget);
+
+      await tester.tap(find.text('Catálogo'));
+      expect(navigatedToCatalog, isTrue);
+    },
+  );
 }
