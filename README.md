@@ -5,8 +5,10 @@ hecha con Flutter que obtiene el catálogo de la API GraphQL de
 [PokeAPI](https://pokeapi.co/docs/graphql), lo guarda en una base de datos
 local y sigue funcionando sin conexión.
 
-Este documento describe el **avance del proyecto**: estructura, persistencia,
-integración con GraphQL y funcionamiento offline.
+Este documento describe la **versión final del proyecto**: arquitectura por
+capas, persistencia local, integración con GraphQL, funcionamiento offline,
+sincronización con reconexión automática, trivia, tarjeta compartible y guía
+de verificación en vivo.
 
 
 
@@ -33,34 +35,47 @@ que comparten todas vive en `core`.
 
 ```
 lib/
-├── main.dart                      Punto de entrada
+├── main.dart                      Punto de entrada (sin `await` bloqueantes)
 ├── app/
-│   └── app.dart                   MaterialApp, tema e indicador global
+│   ├── app.dart                   MaterialApp, temas claro/oscuro e i18n
+│   ├── app_settings_provider.dart Preferencias de tema e idioma
+│   └── main_shell.dart            Navegación principal (Favoritos, Catálogo, Trivia)
 ├── core/                          Compartido por todas las funcionalidades
-│   ├── database/                  Base local (Drift): tablas y provider
-│   ├── error/                     Errores tipados (Failure)
-│   └── network/                   Cliente GraphQL
-└── features/
-    ├── pokemon/                   Catálogo de Pokémon
-    │   ├── pokemon_dependencies.dart   Inyección de dependencias
-    │   ├── domain/
-    │   │   ├── entities/               Pokemon
-    │   │   └── repositories/           PokemonRepository (contrato)
-    │   ├── data/
-    │   │   ├── local/                  Acceso a Drift
-    │   │   ├── remote/                 Consulta GraphQL, DTO y acceso a PokeAPI
-    │   │   ├── mappers/                Conversión DTO ↔ fila ↔ entidad
-    │   │   ├── sync/                   Evita sincronizaciones simultáneas
-    │   │   └── repositories/           PokemonRepositoryImpl
-    │   └── presentation/
-    │       ├── providers/              Estado de la pantalla (Riverpod)
-    │       ├── pages/                  Pantalla del catálogo
-    │       └── widgets/                Fila, imagen, etiqueta de tipo, mensajes
-    └── connectivity/              Indicador Online / Offline
-        ├── connectivity_dependencies.dart
-        ├── domain/                     ConnectivityStatus y contrato
-        ├── data/                       Implementación con connectivity_plus
-        └── presentation/               Provider y widget del indicador
+│   ├── cache/                     Caché de imágenes en disco acotada y precarga
+│   ├── database/                  Base local (Drift v4): tablas y provider
+│   ├── debug/                     Interruptor de simulación de API caída (PA-08)
+│   ├── error/                     Errores tipados (`Failure`)
+│   ├── logging/                   Logs de red `[PokeAPI]` en consola (debug)
+│   ├── network/                   Cliente GraphQL, health check y simulador
+│   ├── retry/                     Reintentos con backoff exponencial
+│   └── share/                     Exportación y envío de Pokémon Card PNG
+├── features/
+│   ├── pokemon/                   Catálogo, detalle, favoritos, trivia y ranking
+│   │   ├── pokemon_dependencies.dart   Inyección de dependencias
+│   │   ├── domain/
+│   │   │   ├── entities/               Pokemon, PokemonDetail, Filter, Sync, Trivia
+│   │   │   ├── filter/                 Reglas de filtrado y ordenación
+│   │   │   ├── trivia/                 Lógica de partida, puntaje y logros
+│   │   │   ├── repositories/           Contratos (Pokemon, Favorite, Sync, Trivia, Filter)
+│   │   │   └── usecases/               WatchFilteredPokemon
+│   │   ├── data/
+│   │   │   ├── local/                  Acceso a Drift y SharedPreferences
+│   │   │   ├── remote/                 Consultas GraphQL, DTO y acceso a PokeAPI
+│   │   │   ├── mappers/                Conversión DTO ↔ fila ↔ entidad
+│   │   │   ├── sync/                   `SyncCoordinator` (sin duplicar descargas)
+│   │   │   └── repositories/           Implementaciones de repositorios
+│   │   └── presentation/
+│   │       ├── providers/              Estado reactivo, ciclo de vida y reconexión
+│   │       ├── pages/                  Catálogo, Detalle, Favoritos, Trivia y Ranking
+│   │       └── widgets/                Tarjetas, filtros, silueta, detalle y Pokémon Card
+│   ├── connectivity/              Indicador global Online / Offline / Sin servicio
+│   │   ├── connectivity_dependencies.dart
+│   │   ├── domain/                     ConnectivityStatus y contrato
+│   │   ├── data/                       Implementación con connectivity_plus
+│   │   └── presentation/               Provider, indicador y franja de datos locales
+│   └── settings/                  Ajustes (tema, idioma, caché y depuración)
+│       └── presentation/               SettingsPage y botón de acceso en AppBar
+└── l10n/                          Localizaciones español (`app_es.arb`) e inglés (`app_en.arb`)
 ```
 
 ### Las tres capas
@@ -165,6 +180,13 @@ Resumen de la estrategia elegida (el detalle y las alternativas están en el
 5. **Los errores no borran datos.** Si falla, se registra `failed`, lo ya
    guardado se conserva y se muestra el mensaje con «Reintentar».
 6. **Una a la vez.** `SyncCoordinator` evita dos descargas simultáneas.
+7. **Reconexión automática e integridad (`PA-07`, `PA-09`, `PA-16`).**
+   `syncLifecycleProvider` detecta la recuperación de red
+   (`offline | serviceUnavailable → verifying → online`) y dispara la
+   sincronización sin acción del usuario; además, tanto la verificación
+   periódica (`verifyCatalogIntegrity`) como la apertura de un detalle con red
+   (`verifyPokemonIntegrity`) restauran datos del catálogo alterados localmente
+   sin tocar favoritos ni trivia ([ADR 0004](docs/adr/0004-restauracion-remoto-a-local-y-backoff.md)).
 
 ```mermaid
 sequenceDiagram
@@ -190,10 +212,6 @@ sequenceDiagram
         R->>DB: completed + fecha
     end
 ```
-
-
-
-
 
 Cómo comprobarlo a mano:
 
@@ -250,9 +268,11 @@ y piden solo los campos que se guardan; las imágenes se leen con
 consulta y su resultado se escriben en la consola de depuración con el prefijo
 `[PokeAPI]`.
 
-Todas pasan por `runPokeApiQuery`, que traduce los errores. La última columna
-es lo que responde `isRetryable` (en `core/retry/`); los reintentos automáticos
-con *backoff* se conectan a la sincronización en la fase 3.
+Todas pasan por `runPokeApiQuery`, que traduce los errores, y por
+`retryWithBackoff` (`lib/core/retry/`), que reintenta automáticamente fallos
+transitorios con *backoff* exponencial (`1 s`, `2 s`, máximo 3 intentos) sin
+reintentar `HTTP 429` ni consultas GraphQL rechazadas. La última columna indica
+qué devuelve `isRetryable`:
 
 | Situación | Failure | ¿Reintentable? |
 |---|---|---|
@@ -267,7 +287,13 @@ con *backoff* se conectan a la sincronización en la fase 3.
 Una respuesta parcial o inválida nunca se guarda, así que no pisa datos
 válidos.
 
+### Tarjeta compartible («Pokémon Card»)
 
+Desde la pantalla de detalle (`RF-COM-01`, `RF-DET-10`), el botón de compartir
+abre una vista previa infográfica (`PokemonShareCard`) con colores derivados de
+los tipos del Pokémon, métricas, estadísticas base, habilidades y debilidades,
+capturada como imagen PNG mediante `RepaintBoundary` y compartida con
+`share_plus`.
 
 ## Trivia y logros
 
